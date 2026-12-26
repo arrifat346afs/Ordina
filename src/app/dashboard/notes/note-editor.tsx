@@ -5,6 +5,8 @@ import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { editorFontFamilies } from "../settings/settings-model"
+import { useSettingsStore } from "../settings/settings-store"
 import { noteExtensions } from "./note-format"
 
 const blockStyles = [
@@ -37,11 +39,21 @@ function FormatButton({ icon: Icon, label, pressed, disabled, onClick }: {
 
 export function NoteEditor({ body, onChange, children }: { body: string; onChange: (body: string) => void; children: ReactNode }) {
   const [link, setLink] = useState<string | null>(null)
+  const { defaultBlock, spellcheck, editorFont, editorFontSize } = useSettingsStore((state) => state.settings)
+  const starterLevel = defaultBlock === "heading2" ? 2 : defaultBlock === "heading3" ? 3 : null
+  const starterHeading = !body && starterLevel !== null
   const editor = useEditor({
     extensions: noteExtensions,
-    content: body,
-    contentType: "markdown",
-    editorProps: { attributes: { class: "note-rich-text", role: "textbox", "aria-label": "Note body", "aria-multiline": "true" } },
+    content: starterHeading ? { type: "doc", content: [{ type: "heading", attrs: { level: starterLevel } }] } : body,
+    contentType: starterHeading ? undefined : "markdown",
+    editorProps: { attributes: {
+      class: "note-rich-text",
+      role: "textbox",
+      "aria-label": "Note body",
+      "aria-multiline": "true",
+      spellcheck: String(spellcheck),
+      style: `font-family:${editorFontFamilies[editorFont]};font-size:${editorFontSize}px`,
+    } },
     onUpdate: ({ editor }) => onChange(editor.getMarkdown()),
   })
   const formatting = useEditorState({

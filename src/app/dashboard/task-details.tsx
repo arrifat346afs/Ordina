@@ -2,8 +2,10 @@ import { BookmarkIcon, CalendarDaysIcon, Columns2Icon, EllipsisIcon, ExternalLin
 import { Button } from "@/components/ui/button"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { DueDatePicker } from "./due-date-picker"
+import { formatWorkspaceDate } from "./settings/settings-model"
+import { useSettingsStore } from "./settings/settings-store"
 import { ChecklistRows, ChoiceMenu, TaskCheck } from "./task-controls"
-import { formatDue, lanes, priorities, projects, type Task, type TaskFields } from "./task-model"
+import { dateFromKey, lanes, priorities, projects, type Task, type TaskFields } from "./task-model"
 
 const projectOptions = projects.map((value) => ({ value, label: value }))
 const priorityOptions = priorities.map((value) => ({ value, label: value }))
@@ -23,6 +25,7 @@ export function TaskDetails({ task, onClose, onEdit, onDelete, onComplete, onChe
 }) {
   const complete = task.status === "done"
   const checked = task.checklist.filter((item) => item.checked).length
+  const dateFormat = useSettingsStore(({ settings }) => settings.dateFormat)
 
   return (
     <aside className="task-details" aria-labelledby="task-detail-title">
@@ -60,7 +63,7 @@ export function TaskDetails({ task, onClose, onEdit, onDelete, onComplete, onChe
             <h3><FileTextIcon />Related note</h3>
             <button type="button" className="related-note" onClick={onOpenNote}>
               <FileTextIcon />
-              <span><strong>{task.relatedNote.title}</strong><small>Notes · Updated {formatDue(task.relatedNote.updated)}</small></span>
+              <span><strong>{task.relatedNote.title}</strong><small>Notes · Updated {formatWorkspaceDate(dateFromKey(task.relatedNote.updated), dateFormat)}</small></span>
               <ExternalLinkIcon className="related-note-link" />
             </button>
           </section>

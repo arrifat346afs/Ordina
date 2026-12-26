@@ -3,22 +3,25 @@ import { useMemo, useState } from "react"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
+import { CalendarEventEditor } from "../calendar/calendar-event-editor"
+import { formatEventMinute } from "../calendar/calendar-format"
+import { calendarOccurrences } from "../calendar/calendar-model"
 import { buildNoteLibrary, formatNoteUpdated } from "../notes/note-model"
+import { formatWorkspaceDate } from "../settings/settings-model"
+import { useSettingsStore } from "../settings/settings-store"
 import { useNoteTabsStore } from "../stores/note-tabs-store"
 import { useNotesStore } from "../stores/notes-store"
 import { useTaskBrowsingStore } from "../stores/task-browsing-store"
 import { useTimeBlocksStore } from "../stores/time-blocks-store"
 import { TaskCheck } from "../task-controls"
-import { dateFromKey, dateKey, formatDue, priorities, type Project, type Task, type WorkspacePage } from "../task-model"
+import { dateFromKey, dateKey, priorities, type Project, type Task, type WorkspacePage } from "../task-model"
 import { WorkspaceHeading } from "../workspace-heading"
-import { DayTimeline, TimeBlockEditor } from "./day-timeline"
+import { DayTimeline } from "./day-timeline"
 import { TodayNewMenu, TodaySearch } from "./today-controls"
-import { formatTime, offsetDay, weekDays, type TimeBlock } from "./today-model"
+import { offsetDay, weekDays, type TimeBlock } from "./today-model"
 
 const weekday = new Intl.DateTimeFormat(undefined, { weekday: "short" })
 const dayOfMonth = new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric" })
-const fullDay = new Intl.DateTimeFormat(undefined, { weekday: "long", month: "long", day: "numeric", year: "numeric" })
-const headingDay = new Intl.DateTimeFormat(undefined, { weekday: "long", month: "long", day: "numeric" })
 
 export function TodayPage({ tasks, selectedId, onSelect, onComplete, onAdd, onNavigate }: {
   tasks: readonly Task[]; selectedId: string | null; onSelect: (id: string) => void; onComplete: (id: string) => void; onAdd: (day: string) => void; onNavigate: (page: WorkspacePage) => void
@@ -26,6 +29,7 @@ export function TodayPage({ tasks, selectedId, onSelect, onComplete, onAdd, onNa
   const today = dateKey(new Date())
   const [day, setDay] = useState(today)
   const [editing, setEditing] = useState<TimeBlock | "new" | null>(null)
+  const { firstDayOfWeek, dateFormat, timeFormat } = useSettingsStore((state) => state.settings)
   const standaloneNotes = useNotesStore((state) => state.notes)
   const allBlocks = useTimeBlocksStore((state) => state.blocks)
   const notes = useMemo(() => buildNoteLibrary(standaloneNotes, tasks), [standaloneNotes, tasks])
@@ -41,10 +45,12 @@ export function TodayPage({ tasks, selectedId, onSelect, onComplete, onAdd, onNa
   }, [tasks])
   const dueTasks = tasks.filter((task) => task.due === day).sort((a, b) => Number(a.status === "done") - Number(b.status === "done")
     || priorities.indexOf(b.priority) - priorities.indexOf(a.priority))
-  const blocks = allBlocks.filter((block) => block.date === day).sort((a, b) => a.start - b.start || a.end - b.end)
+  const blocks = useMemo(() => calendarOccurrences(allBlocks, [day]).get(day) ?? [], [allBlocks, day])
   const projectCount = new Set(dueTasks.map(({ project }) => project)).size
-  const highlights = blocks.length ? blocks.slice(0, 3).map((block) => ({ id: block.id, title: `${block.title} at ${formatTime(block.start)}` }))
-    : dueTasks.filter(({ status }) => status !== "done").slice(0, 3)
+  const highlights = blocks.length ? blocks.slice(0, 3).map(({ block, scheduledDate, start }) => ({
+    id: `${block.id}/${scheduledDate}`,
+    title: block.allDay ? `${block.title} · All day` : `${block.title} at ${formatEventMinute(start, timeFormat)}`,
+  })) : dueTasks.filter(({ status }) => status !== "done").slice(0, 3)
 
   function openNote(id: string) {
     useNoteTabsStore.getState().openNote(id)
@@ -61,7 +67,7 @@ export function TodayPage({ tasks, selectedId, onSelect, onComplete, onAdd, onNa
   return (
     <div className="today-workspace">
       <header className="workspace-toolbar today-header">
-        <WorkspaceHeading title="Today" subtitle={<time dateTime={day}>{headingDay.format(dateFromKey(day))}</time>}>
+        <WorkspaceHeading title="Today" subtitle={<time dateTime={day}>{formatWorkspaceDate(dateFromKey(day), dateFormat, { weekday: "long", month: "long", day: "numeric" })}</time>}>
           <TodaySearch tasks={tasks} notes={notes} onNavigate={onNavigate} onSelectTask={onSelect} onOpenNote={openNote} />
           <TodayNewMenu onTask={() => onAdd(day)} onNote={() => openNote(useNotesStore.getState().addNote("Personal"))} onBlock={() => setEditing("new")} />
         </WorkspaceHeading>
@@ -75,9 +81,9 @@ export function TodayPage({ tasks, selectedId, onSelect, onComplete, onAdd, onNa
           <Card className="today-week" role="group" aria-label="Browse week">
             <Button size="icon-sm" variant="ghost" aria-label="Previous week" onClick={() => setDay(offsetDay(day, -7))}><ChevronLeftIcon /></Button>
             <div className="today-week-days">
-              {weekDays(day).map((key) => {
+              {weekDays(day, firstDayOfWeek).map((key) => {
                 const date = dateFromKey(key)
-                return <Button key={key} variant={day === key ? "default" : "ghost"} aria-pressed={day === key} aria-current={key === today ? "date" : undefined} aria-label={fullDay.format(date)} onClick={() => setDay(key)}>
+                return <Button key={key} variant={day === key ? "default" : "ghost"} aria-pressed={day === key} aria-current={key === today ? "date" : undefined} aria-label={formatWorkspaceDate(date, dateFormat, { dateStyle: "full" })} onClick={() => setDay(key)}>
                   <span>{weekday.format(date)}</span><small>{dayOfMonth.format(date)}</small>
                 </Button>
               })}
@@ -94,11 +100,11 @@ export function TodayPage({ tasks, selectedId, onSelect, onComplete, onAdd, onNa
                 <TaskCheck checked={task.status === "done"} label={`${task.status === "done" ? "Reopen" : "Complete"} ${task.title}`} onChange={() => onComplete(task.id)} />
                 <button type="button" className="task-title-link" data-done={task.status === "done"} aria-pressed={selectedId === task.id} onClick={() => onSelect(task.id)}>{task.title}</button>
                 <Badge variant={task.priority === "High" ? "destructive" : "secondary"}>{task.priority}</Badge>
-                <span className="today-task-date">{day === today ? "Due today" : formatDue(day)}</span>
+                <span className="today-task-date">{day === today ? "Due today" : formatWorkspaceDate(dateFromKey(day), dateFormat, { month: "short", day: "numeric" })}</span>
               </li>)}
             </ul> : <p className="today-empty">{day === today ? "No tasks are due today." : "No tasks are due on this day."}</p>}
           </Card>
-          <DayTimeline blocks={blocks} onAdd={() => setEditing("new")} onEdit={setEditing} />
+          <DayTimeline blocks={blocks} timeFormat={timeFormat} onAdd={() => setEditing("new")} onEdit={setEditing} />
         </div>
         <div className="today-row today-row-bottom">
           <Card className="today-panel" aria-labelledby="today-recent-notes-title">
@@ -106,7 +112,7 @@ export function TodayPage({ tasks, selectedId, onSelect, onComplete, onAdd, onNa
             {notes.length ? <ul className="today-list">
               {notes.slice(0, 3).map((note) => <li key={note.id}><button type="button" className="today-overview-row" onClick={() => openNote(note.id)}>
                 <span className="today-icon-tile"><FileTextIcon /></span><span className="today-overview-copy"><strong>{note.title.trim() || "Untitled note"}</strong><small>{note.body.trim().replace(/\s+/g, " ") || "No content yet"}</small></span>
-                <small className="today-note-date">{note.updated ? <time dateTime={note.updated}>{formatNoteUpdated(note.updated)}</time> : note.project}</small>
+                <small className="today-note-date">{note.updated ? <time dateTime={note.updated}>{formatNoteUpdated(note.updated, dateFormat, timeFormat)}</time> : note.project}</small>
               </button></li>)}
             </ul> : <p className="today-empty">No notes yet.</p>}
           </Card>
@@ -121,7 +127,7 @@ export function TodayPage({ tasks, selectedId, onSelect, onComplete, onAdd, onNa
           </Card>
         </div>
       </div>
-      {editing && <TimeBlockEditor day={day} block={editing === "new" ? undefined : editing} onClose={() => setEditing(null)} />}
+      {editing && <CalendarEventEditor day={day} block={editing === "new" ? undefined : editing} kind="time block" onSave={(date) => { if (editing === "new" || editing.date !== date) setDay(date) }} onClose={() => setEditing(null)} />}
     </div>
   )
 }

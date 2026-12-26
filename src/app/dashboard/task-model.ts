@@ -37,7 +37,7 @@ export type Task = TaskFields & {
 }
 
 export function dateKey(date: Date) {
-  const year = date.getFullYear()
+  const year = String(date.getFullYear()).padStart(4, "0")
   const month = String(date.getMonth() + 1).padStart(2, "0")
   const day = String(date.getDate()).padStart(2, "0")
   return `${year}-${month}-${day}`
@@ -45,11 +45,4 @@ export function dateKey(date: Date) {
 
 export function dateFromKey(key: string) {
   return new Date(`${key}T00:00:00`)
-}
-
-const shortDate = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric" })
-const fullDate = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric" })
-
-export function formatDue(key: string, full = false) {
-  return (full ? fullDate : shortDate).format(dateFromKey(key))
 }

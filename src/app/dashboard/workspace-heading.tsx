@@ -4,16 +4,19 @@ import type { MouseEvent, ReactNode } from "react"
 import { flushSync } from "react-dom"
 import { Button } from "@/components/ui/button"
 import { SidebarTrigger } from "@/components/ui/sidebar"
+import { useSettingsStore } from "./settings/settings-store"
 
 export function WorkspaceHeading({ title, icon: Icon, subtitle, children }: { title: string; icon?: LucideIcon; subtitle?: ReactNode; children?: ReactNode }) {
-  const { resolvedTheme, setTheme } = useTheme()
+  const { resolvedTheme } = useTheme()
+  const reducedMotion = useSettingsStore(({ settings }) => settings.reducedMotion)
+  const updateSettings = useSettingsStore((state) => state.updateSettings)
   const dark = resolvedTheme === "dark"
   const label = dark ? "Switch to light mode" : "Switch to dark mode"
 
   function toggleTheme(event: MouseEvent<HTMLButtonElement>) {
     const next = dark ? "light" : "dark"
-    if (!document.startViewTransition || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      setTheme(next)
+    if (!document.startViewTransition || reducedMotion || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      updateSettings({ theme: next })
       return
     }
 
@@ -23,7 +26,7 @@ export function WorkspaceHeading({ title, icon: Icon, subtitle, children }: { ti
     const radius = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y))
 
     // Commit the theme before the browser captures the new view.
-    const transition = document.startViewTransition(() => flushSync(() => setTheme(next)))
+    const transition = document.startViewTransition(() => flushSync(() => updateSettings({ theme: next })))
     void transition.ready.then(() => {
       document.documentElement.animate(
         { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${radius}px at ${x}px ${y}px)`] },

@@ -1,8 +1,10 @@
 import { CalendarDaysIcon, FileTextIcon, FolderIcon, FolderOpenIcon, PlusIcon, SearchIcon, SparklesIcon, XIcon } from "lucide-react"
-import { useEffect, useMemo, useRef, useState } from "react"
+import { useEffect, useMemo, useRef, useState, type Dispatch, type SetStateAction } from "react"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
+import { editorFontFamilies, matchesShortcut, shortcutLabels } from "../settings/settings-model"
+import { useSettingsStore } from "../settings/settings-store"
 import { useNoteTabsStore } from "../stores/note-tabs-store"
 import { useNotesStore } from "../stores/notes-store"
 import { useTasksStore } from "../stores/tasks-store"
@@ -10,9 +12,13 @@ import { dateKey, projects, type Project } from "../task-model"
 import { WorkspaceHeading } from "../workspace-heading"
 import { NoteActions } from "./note-actions"
 import { NoteEditor } from "./note-editor"
-import { buildNoteLibrary, formatNoteUpdated, type LibraryNote } from "./note-model"
+import { buildNoteLibrary, formatNoteUpdated, type LibraryNote, type NoteDraft } from "./note-model"
 
-export default function NotesWorkspace({ onOpenTask }: { onOpenTask: (id: string) => void }) {
+export default function NotesWorkspace({ drafts, setDrafts, onOpenTask }: {
+  drafts: ReadonlyMap<string, NoteDraft>
+  setDrafts: Dispatch<SetStateAction<ReadonlyMap<string, NoteDraft>>>
+  onOpenTask: (id: string) => void
+}) {
   const tasks = useTasksStore((state) => state.tasks)
   const { notes, addNote, updateNote, deleteNote } = useNotesStore()
   const { tabs, activeId, openNote, closeNote, retainNotes } = useNoteTabsStore()
@@ -21,6 +27,10 @@ export default function NotesWorkspace({ onOpenTask }: { onOpenTask: (id: string
   const [pane, setPane] = useState<"library" | "editor" | "actions">("editor")
   const [deleteId, setDeleteId] = useState<string | null>(null)
   const search = useRef<HTMLInputElement>(null)
+  const searchBinding = useSettingsStore(({ settings }) => settings.shortcuts.notesSearch)
+  const autosave = useSettingsStore(({ settings }) => settings.autosave)
+  const dateFormat = useSettingsStore(({ settings }) => settings.dateFormat)
+  const timeFormat = useSettingsStore(({ settings }) => settings.timeFormat)
 
   const library = useMemo(() => buildNoteLibrary(notes, tasks, tabs), [notes, tasks, tabs])
   const byId = useMemo(() => new Map(library.map((note) => [note.id, note])), [library])
@@ -32,14 +42,14 @@ export default function NotesWorkspace({ onOpenTask }: { onOpenTask: (id: string
 
   useEffect(() => {
     function focusSearch(event: KeyboardEvent) {
-      if (!(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== "k" || event.defaultPrevented) return
+      if (!matchesShortcut(event, searchBinding)) return
       event.preventDefault()
       setPane("library")
       requestAnimationFrame(() => search.current?.focus())
     }
     window.addEventListener("keydown", focusSearch)
     return () => window.removeEventListener("keydown", focusSearch)
-  }, [])
+  }, [searchBinding])
 
   const active = activeId ? byId.get(activeId) : undefined
   const matches = query.trim().toLowerCase()
@@ -57,7 +67,7 @@ export default function NotesWorkspace({ onOpenTask }: { onOpenTask: (id: string
     showNote(addNote(project))
   }
 
-  function saveNote(note: LibraryNote, patch: { title?: string; body?: string }) {
+  function saveNote(note: LibraryNote, patch: NoteDraft) {
     if (note.kind === "standalone") updateNote(note.id, patch)
     else useTasksStore.getState().updateTask(note.taskId, (task) => {
       if (note.kind === "task") return { ...task, notes: patch.body ?? task.notes }
@@ -65,6 +75,22 @@ export default function NotesWorkspace({ onOpenTask }: { onOpenTask: (id: string
       return { ...task, relatedNote: { ...task.relatedNote, ...patch, updated: dateKey(new Date()) } }
     })
   }
+
+  function clearDraft(id: string) {
+    setDrafts((current) => {
+      if (!current.has(id)) return current
+      const next = new Map(current)
+      next.delete(id)
+      return next
+    })
+  }
+
+  function changeNote(note: LibraryNote, patch: NoteDraft) {
+    if (autosave && !drafts.has(note.id)) saveNote(note, patch)
+    else setDrafts((current) => new Map(current).set(note.id, { ...current.get(note.id), ...patch }))
+  }
+
+  const draft = active && drafts.get(active.id)
 
   return (
     <div className="notes-workspace">
@@ -79,7 +105,7 @@ export default function NotesWorkspace({ onOpenTask }: { onOpenTask: (id: string
           <header className="notes-pane-heading"><h2>Library</h2><Button variant="ghost" size="icon-sm" aria-label="New note" onClick={createNote}><PlusIcon /></Button></header>
           <div className="notes-search">
             <SearchIcon aria-hidden="true" />
-            <Input ref={search} type="search" aria-label="Search notes" placeholder="Search notes…" value={query} onChange={(event) => setQuery(event.currentTarget.value)} />
+            <Input ref={search} type="search" aria-label="Search notes" aria-keyshortcuts={shortcutLabels(searchBinding).aria} placeholder="Search notes…" value={query} onChange={(event) => setQuery(event.currentTarget.value)} />
           </div>
           <nav className="notes-folders" aria-label="Note folders">
             <Button size="sm" variant={folder === "all" ? "secondary" : "ghost"} aria-pressed={folder === "all"} onClick={() => setFolder("all")}><FolderOpenIcon />All notes</Button>
@@ -90,7 +116,7 @@ export default function NotesWorkspace({ onOpenTask }: { onOpenTask: (id: string
               {visible.map((note) => <li key={note.id}>
                 <button type="button" className="notes-list-item" aria-pressed={note.id === activeId} onClick={() => showNote(note.id)}>
                   <FileTextIcon aria-hidden="true" />
-                  <span><strong>{note.title.trim() || "Untitled note"}</strong><small>{note.updated ? formatNoteUpdated(note.updated) : note.project}</small></span>
+                  <span><strong>{note.title.trim() || "Untitled note"}</strong><small>{note.updated ? formatNoteUpdated(note.updated, dateFormat, timeFormat) : note.project}</small></span>
                 </button>
               </li>)}
             </ul> : <p className="notes-pane-empty">{matches ? "No notes match your search." : "No notes in this folder."}</p>}
@@ -112,7 +138,8 @@ export default function NotesWorkspace({ onOpenTask }: { onOpenTask: (id: string
             <Button size="icon-sm" variant="ghost" aria-label="Open a new note tab" title="New note" onClick={createNote}><PlusIcon /></Button>
           </div>
           {active ? (
-            <NoteDocument key={active.id} note={active} onChange={(patch) => saveNote(active, patch)} />
+            <NoteDocument key={active.id} note={{ ...active, ...draft }} onChange={(patch) => changeNote(active, patch)}
+              onSave={draft ? () => { saveNote(active, draft); clearDraft(active.id) } : undefined} />
           ) : <div className="notes-document-empty">
             <FileTextIcon /><h2>No note open</h2><p>Choose one from the library or start a new note.</p>
             <Button onClick={createNote}><PlusIcon />New note</Button>
@@ -125,7 +152,7 @@ export default function NotesWorkspace({ onOpenTask }: { onOpenTask: (id: string
           <DialogHeader><DialogTitle>Delete note?</DialogTitle><DialogDescription>This removes the note from your library. Tasks already added from it will stay on the board.</DialogDescription></DialogHeader>
           <DialogFooter>
             <Button variant="outline" onClick={() => setDeleteId(null)}>Cancel</Button>
-            <Button variant="destructive" onClick={() => { closeNote(deleteId); deleteNote(deleteId); setDeleteId(null) }}>Delete note</Button>
+            <Button variant="destructive" onClick={() => { clearDraft(deleteId); closeNote(deleteId); deleteNote(deleteId); setDeleteId(null) }}>Delete note</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>}
@@ -133,18 +160,21 @@ export default function NotesWorkspace({ onOpenTask }: { onOpenTask: (id: string
   )
 }
 
-function NoteDocument({ note, onChange }: { note: LibraryNote; onChange: (patch: { title?: string; body?: string }) => void }) {
+function NoteDocument({ note, onChange, onSave }: { note: LibraryNote; onChange: (patch: NoteDraft) => void; onSave?: () => void }) {
+  const { spellcheck, editorFont, editorFontSize, dateFormat, timeFormat } = useSettingsStore((state) => state.settings)
   const heading = <header className="notes-document-header">
     {note.kind === "task" ? <h2>{note.title}</h2> : <input className="notes-title-input" aria-label="Note title" placeholder="Untitled note" value={note.title} onChange={(event) => onChange({ title: event.currentTarget.value })} autoFocus={!note.title} />}
     <p className="notes-document-meta">
-      {note.updated && <span><CalendarDaysIcon /> <time dateTime={note.updated}>{formatNoteUpdated(note.updated)}</time></span>}
+      {note.updated && <span><CalendarDaysIcon /> <time dateTime={note.updated}>{formatNoteUpdated(note.updated, dateFormat, timeFormat)}</time></span>}
       <span><FolderIcon /> {note.project}</span>
     </p>
+    {onSave && <div className="note-draft-bar"><span role="status">Unsaved draft</span><Button size="sm" onClick={onSave}>Save note</Button></div>}
   </header>
 
   if (note.kind === "task") return <div className="notes-document-scroll">
     {heading}
-    <textarea className="notes-plain-text" aria-label="Note body" placeholder="Write a note…" value={note.body} onChange={(event) => onChange({ body: event.currentTarget.value })} />
+    <textarea className="notes-plain-text" aria-label="Note body" placeholder="Write a note…" spellCheck={spellcheck}
+      style={{ fontFamily: editorFontFamilies[editorFont], fontSize: editorFontSize }} value={note.body} onChange={(event) => onChange({ body: event.currentTarget.value })} />
   </div>
 
   return <NoteEditor body={note.body} onChange={(body) => onChange({ body })}>{heading}</NoteEditor>

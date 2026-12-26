@@ -1,0 +1,138 @@
+import { z } from "zod"
+import { dateKey } from "../task-model"
+
+export const startupPages = ["Today", "Tasks", "Notes", "Calendar", "Bookmarks", "Settings", "Task Assistant"] as const
+export const aiProviders = ["ollama", "lmstudio", "cloud"] as const
+export type AIProvider = (typeof aiProviders)[number]
+
+export const providerEndpoints: Record<AIProvider, string> = {
+  ollama: "http://127.0.0.1:11434",
+  lmstudio: "http://127.0.0.1:1234/v1",
+  cloud: "https://api.openai.com/v1",
+}
+
+const shortcut = z.string().regex(/^Mod\+(?:Alt\+)?(?:Shift\+)?[A-Z0-9]$/)
+export const defaultShortcuts = {
+  todaySearch: "Mod+K", notesSearch: "Mod+Shift+K", bookmarkSearch: "Mod+K", sidebar: "Mod+B",
+}
+export type ShortcutAction = keyof typeof defaultShortcuts
+
+const aiSettingsSchema = z.object({
+  enabled: z.boolean().catch(false),
+  provider: z.enum(aiProviders).catch("ollama"),
+  endpoint: z.string().catch(providerEndpoints.ollama),
+  model: z.string().catch(""),
+})
+export type AISettings = z.infer<typeof aiSettingsSchema>
+
+const settingsSchema = z.object({
+  startupPage: z.enum(startupPages).catch("Today"),
+  dateFormat: z.enum(["system", "iso", "day-first", "month-first"]).catch("system"),
+  timeFormat: z.enum(["system", "12h", "24h"]).catch("system"),
+  firstDayOfWeek: z.union([z.literal(0), z.literal(1), z.literal(2), z.literal(3), z.literal(4), z.literal(5), z.literal(6)]).catch(0),
+  notifications: z.boolean().catch(false),
+  theme: z.enum(["system", "light", "dark"]).catch("light"),
+  accent: z.enum(["default", "gold", "blue"]).catch("default"),
+  density: z.enum(["comfortable", "compact"]).catch("comfortable"),
+  fontSize: z.enum(["small", "default", "large"]).catch("default"),
+  sidebar: z.enum(["expanded", "collapsed"]).catch("expanded"),
+  reducedMotion: z.boolean().catch(false),
+  editorFont: z.enum(["system", "serif", "monospace"]).catch("system"),
+  editorFontSize: z.number().int().min(12).max(24).catch(14),
+  spellcheck: z.boolean().catch(true),
+  autosave: z.boolean().catch(true),
+  defaultBlock: z.enum(["paragraph", "heading2", "heading3"]).catch("paragraph"),
+  fetchBookmarkMetadata: z.boolean().catch(true),
+  ai: aiSettingsSchema.catch(() => aiSettingsSchema.parse({})),
+  shortcuts: z.object({
+    todaySearch: shortcut.catch(defaultShortcuts.todaySearch),
+    notesSearch: shortcut.catch(defaultShortcuts.notesSearch),
+    bookmarkSearch: shortcut.catch(defaultShortcuts.bookmarkSearch),
+    sidebar: shortcut.catch(defaultShortcuts.sidebar),
+  }).catch(defaultShortcuts),
+})
+
+export type WorkspaceSettings = z.infer<typeof settingsSchema>
+export const defaultSettings: WorkspaceSettings = settingsSchema.parse({})
+
+export function normalizeWorkspaceSettings(value: unknown): WorkspaceSettings {
+  const result = settingsSchema.safeParse(value)
+  if (!result.success) return defaultSettings
+  const settings = result.data
+  const invalidShortcut = (Object.keys(defaultShortcuts) as ShortcutAction[]).some((action) => {
+    const binding = settings.shortcuts[action]
+    return isReservedShortcut(binding, action) || conflictingShortcut(settings.shortcuts, action, binding)
+  })
+  return invalidShortcut
+    ? { ...settings, shortcuts: defaultShortcuts }
+    : settings
+}
+
+export function conflictingShortcut(shortcuts: WorkspaceSettings["shortcuts"], action: ShortcutAction, binding: string): ShortcutAction | undefined {
+  const searches = ["todaySearch", "notesSearch", "bookmarkSearch"] as const
+  // Search shortcuts are only active on their own pages; the sidebar shortcut is global.
+  if (action === "sidebar") return searches.find((search) => shortcuts[search] === binding)
+  return shortcuts.sidebar === binding ? "sidebar" : undefined
+}
+
+// Text editing and standard browser/window shortcuts take precedence.
+const reserved: Record<string, true> = {
+  "Mod+A": true, "Mod+B": true, "Mod+C": true, "Mod+F": true, "Mod+I": true, "Mod+L": true, "Mod+N": true,
+  "Mod+O": true, "Mod+P": true, "Mod+Q": true, "Mod+R": true, "Mod+S": true, "Mod+T": true, "Mod+U": true,
+  "Mod+V": true, "Mod+W": true, "Mod+X": true, "Mod+Y": true, "Mod+Z": true, "Mod+Shift+Z": true,
+}
+export function isReservedShortcut(binding: string, action: ShortcutAction): boolean {
+  if (action === "sidebar" && binding === defaultShortcuts.sidebar) return false
+  return binding in reserved || /^Mod\+\d$/.test(binding)
+}
+
+export const editorFontFamilies: Record<WorkspaceSettings["editorFont"], string> = {
+  system: "var(--font-sans)",
+  serif: "var(--font-serif)",
+  monospace: "var(--font-mono)",
+}
+
+export function shortcutFromEvent(event: KeyboardEvent): string | null {
+  if (event.isComposing || event.getModifierState("AltGraph") || event.ctrlKey === event.metaKey) return null
+  const key = /^[a-z0-9]$/i.test(event.key) ? event.key.toUpperCase() : /^(?:Key[A-Z]|Digit[0-9])$/.test(event.code) ? event.code.slice(-1) : ""
+  return key ? `Mod+${event.altKey ? "Alt+" : ""}${event.shiftKey ? "Shift+" : ""}${key}` : null
+}
+
+export function matchesShortcut(event: KeyboardEvent, binding: string): boolean {
+  return !event.defaultPrevented && !event.repeat
+    && !(event.target instanceof Element && event.target.closest('[role="dialog"], [role="alertdialog"]'))
+    && shortcutFromEvent(event) === binding
+}
+
+export function shortcutLabels(binding: string): { visible: string; aria: string } {
+  const mac = /Mac|iPhone|iPad/.test(navigator.platform)
+  return { visible: binding.replace("Mod", mac ? "⌘" : "Ctrl").split("+").join(" + "), aria: binding.replace("Mod", mac ? "Meta" : "Control") }
+}
+
+const times = {
+  system: new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" }),
+  "12h": new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit", hourCycle: "h12" }),
+  "24h": new Intl.DateTimeFormat(undefined, { hour: "2-digit", minute: "2-digit", hourCycle: "h23" }),
+}
+
+export function formatWorkspaceTime(date: Date, format: WorkspaceSettings["timeFormat"]) {
+  return times[format].format(date)
+}
+
+const defaultSystemDate = new Intl.DateTimeFormat(undefined, { dateStyle: "medium" })
+const systemDateFormats = new WeakMap<Intl.DateTimeFormatOptions, Intl.DateTimeFormat>()
+export function formatWorkspaceDate(date: Date, format: WorkspaceSettings["dateFormat"], systemOptions?: Intl.DateTimeFormatOptions) {
+  if (format === "system") {
+    if (!systemOptions) return defaultSystemDate.format(date)
+    let formatter = systemDateFormats.get(systemOptions)
+    if (!formatter) {
+      formatter = new Intl.DateTimeFormat(undefined, systemOptions)
+      systemDateFormats.set(systemOptions, formatter)
+    }
+    return formatter.format(date)
+  }
+  const iso = dateKey(date)
+  if (format === "iso") return iso
+  const [year, month, day] = iso.split("-")
+  return format === "day-first" ? `${day}/${month}/${year}` : `${month}/${day}/${year}`
+}

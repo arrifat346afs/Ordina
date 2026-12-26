@@ -5,28 +5,30 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { Input } from "@/components/ui/input"
 import type { LibraryNote } from "../notes/note-model"
+import { matchesShortcut, shortcutLabels } from "../settings/settings-model"
+import { useSettingsStore } from "../settings/settings-store"
 import type { Task, WorkspacePage } from "../task-model"
 
 type SearchResult = { id: string; title: string; detail: string; choose: () => void }
 const destinations = ["Tasks", "Notes", "Calendar", "Bookmarks", "Settings", "Task Assistant"] as const
-const shortcut = /Mac/i.test(navigator.platform) ? "⌘ K" : "Ctrl + K"
 
 export function TodaySearch({ tasks, notes, onNavigate, onSelectTask, onOpenNote }: {
   tasks: readonly Task[]; notes: readonly LibraryNote[]; onNavigate: (page: WorkspacePage) => void; onSelectTask: (id: string) => void; onOpenNote: (id: string) => void
 }) {
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState("")
+  const binding = useSettingsStore(({ settings }) => settings.shortcuts.todaySearch)
+  const shortcut = shortcutLabels(binding)
 
   useEffect(() => {
     function handleShortcut(event: KeyboardEvent) {
-      if (!(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== "k" || event.defaultPrevented) return
-      if (event.target instanceof Element && event.target.closest('[role="dialog"]')) return
+      if (!matchesShortcut(event, binding)) return
       event.preventDefault()
       setOpen(true)
     }
     window.addEventListener("keydown", handleShortcut)
     return () => window.removeEventListener("keydown", handleShortcut)
-  }, [])
+  }, [binding])
 
   const term = query.trim().toLowerCase()
   const results: SearchResult[] = []
@@ -57,8 +59,8 @@ export function TodaySearch({ tasks, notes, onNavigate, onSelectTask, onOpenNote
 
   return (
     <>
-      <Button variant="outline" className="today-search-button" aria-label="Search or go to" onClick={() => setOpen(true)}>
-        <SearchIcon /><span>Search or go to…</span><kbd>{shortcut}</kbd>
+      <Button variant="outline" className="today-search-button" aria-label="Search or go to" aria-keyshortcuts={shortcut.aria} onClick={() => setOpen(true)}>
+        <SearchIcon /><span>Search or go to…</span><kbd>{shortcut.visible}</kbd>
       </Button>
       {open && <Dialog open onOpenChange={(next) => { if (!next) { setOpen(false); setQuery("") } }}>
         <DialogContent>

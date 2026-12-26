@@ -1,8 +1,10 @@
-import { formatDue, type Project, type Task } from "../task-model"
+import { formatWorkspaceDate, formatWorkspaceTime, type WorkspaceSettings } from "../settings/settings-model"
+import { dateFromKey, type Project, type Task } from "../task-model"
 
 const noteDateTime = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" })
 
 export type Note = { id: string; project: Project; title: string; body: string; updated: string }
+export type NoteDraft = { title?: string; body?: string }
 
 export type LibraryNote = Note & (
   | { kind: "standalone" }
@@ -13,8 +15,11 @@ export function relatedNoteId(taskId: string) {
   return `related:${taskId}`
 }
 
-export function formatNoteUpdated(updated: string) {
-  return updated.includes("T") ? noteDateTime.format(new Date(updated)) : formatDue(updated, true)
+export function formatNoteUpdated(updated: string, dateFormat: WorkspaceSettings["dateFormat"], timeFormat: WorkspaceSettings["timeFormat"]) {
+  if (!updated.includes("T")) return formatWorkspaceDate(dateFromKey(updated), dateFormat)
+  const date = new Date(updated)
+  return dateFormat === "system" && timeFormat === "system" ? noteDateTime.format(date)
+    : `${formatWorkspaceDate(date, dateFormat)} · ${formatWorkspaceTime(date, timeFormat)}`
 }
 
 export function buildNoteLibrary(notes: readonly Note[], tasks: readonly Task[], tabs: readonly string[] = []) {

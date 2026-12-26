@@ -1,9 +1,16 @@
-import { lazy, Suspense, useEffect, useState, type CSSProperties } from "react"
+import { lazy, Suspense, useCallback, useEffect, useState, type CSSProperties } from "react"
 import { useShallow } from "zustand/react/shallow"
 import { AppSidebar } from "@/components/app-sidebar"
 import { Button } from "@/components/ui/button"
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar"
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet"
+import { BookmarkPage } from "./bookmarks/bookmark-page"
+import { CalendarPage } from "./calendar/calendar-page"
+import { CalendarReminders } from "./calendar/calendar-reminders"
+import { matchesShortcut } from "./settings/settings-model"
+import { SettingsPage } from "./settings/settings-page"
+import { WorkspaceSettingsRuntime } from "./settings/settings-runtime"
+import { useSettingsStore } from "./settings/settings-store"
 import { TaskBoard, TaskList } from "./task-board"
 import { TaskCalendar } from "./task-calendar"
 import { TaskDetails } from "./task-details"
@@ -11,26 +18,29 @@ import { TaskEditor } from "./task-editor"
 import { newTaskFields } from "./task-seed"
 import { TaskToolbar } from "./task-toolbar"
 import { dateKey, type Status } from "./task-model"
-import { relatedNoteId } from "./notes/note-model"
+import { relatedNoteId, type NoteDraft } from "./notes/note-model"
 import { useNoteTabsStore } from "./stores/note-tabs-store"
 import { useTaskBrowsingStore } from "./stores/task-browsing-store"
 import { useTasksStore } from "./stores/tasks-store"
 import { dockedDetailsQuery, useWorkspaceNavigationStore } from "./stores/workspace-navigation-store"
-import { useWorkspacePreferencesStore } from "./stores/workspace-preferences-store"
 import { useWorkspaceStorageError } from "./stores/workspace-storage"
 import { TodayPage } from "./today/today-page"
-import { WorkspacePageContent } from "./workspace-pages"
+import { TaskAssistantPage } from "./workspace-pages"
 
 const NotesWorkspace = lazy(() => import("./notes/notes-workspace"))
 const sidebarStyle = { "--sidebar-width": "clamp(11.5rem, 15.2vw, 14.5rem)" } as CSSProperties
 
 export default function Dashboard() {
   const { tasks, addTasks, updateTask, updateTaskFields, deleteTask: removeTask, toggleComplete, toggleCheck } = useTasksStore()
-  const { defaultView, setDefaultView } = useWorkspacePreferencesStore()
-  const { view, filters, query, setView } = useTaskBrowsingStore(useShallow(({ view, filters, query, setView }) => ({ view, filters, query, setView })))
+  const { view, filters, query } = useTaskBrowsingStore(useShallow(({ view, filters, query }) => ({ view, filters, query })))
+  const sidebarOpen = useSettingsStore((state) => state.settings.sidebar === "expanded")
+  const sidebarShortcut = useSettingsStore((state) => state.settings.shortcuts.sidebar)
+  const matchesSidebarShortcut = useCallback((event: KeyboardEvent) => matchesShortcut(event, sidebarShortcut), [sidebarShortcut])
+  const updateSettings = useSettingsStore((state) => state.updateSettings)
   const { page, navigate, selectedId, selectTask, overlay, setOverlay } = useWorkspaceNavigationStore()
   const storageError = useWorkspaceStorageError()
   const [docked, setDocked] = useState(() => matchMedia(dockedDetailsQuery).matches)
+  const [noteDrafts, setNoteDrafts] = useState<ReadonlyMap<string, NoteDraft>>(() => new Map())
 
   useEffect(() => {
     const media = matchMedia(dockedDetailsQuery)
@@ -70,7 +80,9 @@ export default function Dashboard() {
     onBookmark={() => updateTask(selected.id, (task) => ({ ...task, bookmarked: !task.bookmarked }))} />
 
   return (
-    <SidebarProvider className="task-workspace" style={sidebarStyle}>
+    <SidebarProvider className="task-workspace" style={sidebarStyle} open={sidebarOpen} matchesToggleShortcut={matchesSidebarShortcut} onOpenChange={(open) => updateSettings({ sidebar: open ? "expanded" : "collapsed" })}>
+      <WorkspaceSettingsRuntime />
+      <CalendarReminders />
       <AppSidebar page={page} onNavigate={navigate} />
       <SidebarInset className="workspace-main">
         {page === "Tasks" ? <>
@@ -84,9 +96,15 @@ export default function Dashboard() {
           <TodayPage tasks={tasks} selectedId={selectedId} onSelect={selectTask} onComplete={toggleComplete} onAdd={(due) => addTask(undefined, due)} onNavigate={navigate} />
         ) : page === "Notes" ? (
           <Suspense fallback={<p className="workspace-content secondary-content" role="status">Loading notes…</p>}>
-            <NotesWorkspace onOpenTask={(id) => { navigate("Tasks"); selectTask(id) }} />
+            <NotesWorkspace drafts={noteDrafts} setDrafts={setNoteDrafts} onOpenTask={(id) => { navigate("Tasks"); selectTask(id) }} />
           </Suspense>
-        ) : <WorkspacePageContent page={page} tasks={tasks} selectedId={selectedId} calendarDate={calendarDate} defaultView={defaultView} onSetDefaultView={(next) => { setDefaultView(next); setView(next) }} onAdd={(due) => addTask(undefined, due)} {...actions} />}
+        ) : page === "Calendar" ? (
+          <CalendarPage tasks={tasks} selectedId={selectedId} onAdd={(due) => addTask(undefined, due)} {...actions} />
+        ) : page === "Bookmarks" ? (
+          <BookmarkPage tasks={tasks} selectedTaskId={selected?.id} onSelectTask={selectTask} />
+        ) : page === "Settings" ? (
+          <SettingsPage />
+        ) : <TaskAssistantPage tasks={tasks} selectedId={selectedId} {...actions} />}
         {storageError && <p className="workspace-storage-error" role="status">This window can’t save changes locally. Keep it open to retain your edits.</p>}
       </SidebarInset>
       {docked ? details : selected && !overlay && (

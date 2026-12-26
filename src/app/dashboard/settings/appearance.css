@@ -1,0 +1,44 @@
+:root[data-workspace-font-size="small"] { font-size: 93.75%; }
+:root[data-workspace-font-size="large"] { font-size: 112.5%; }
+:root[data-workspace-font-size="small"] :is(.workspace-sidebar-nav, .workspace-sidebar-footer) [data-sidebar="menu-button"] { font-size: .8125rem; }
+:root[data-workspace-font-size="large"] :is(.workspace-sidebar-nav, .workspace-sidebar-footer) [data-sidebar="menu-button"] { font-size: .9375rem; }
+:root[data-workspace-font-size]:not([data-workspace-font-size="default"]) .workspace-heading h1 { font-size: 1.6875rem; }
+
+:root[data-workspace-density="compact"] .workspace-toolbar { padding-top: 12px; }
+:root[data-workspace-density="compact"] :is(.workspace-sidebar-nav, .workspace-sidebar-footer) [data-sidebar="menu-button"] { height: 34px; }
+:root[data-workspace-density="compact"] .workspace-content { padding-top: 24px; }
+:root[data-workspace-density="compact"] :is(.settings-row, .notes-pane-heading) { min-height: 38px; padding-block: 5px; }
+
+:root[data-workspace-reduced-motion="true"] *,
+:root[data-workspace-reduced-motion="true"] *::before,
+:root[data-workspace-reduced-motion="true"] *::after {
+  animation-duration: .01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: .01ms !important;
+  scroll-behavior: auto !important;
+}
+
+.note-ai-result {
+  max-height: 18rem;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font: inherit;
+  padding: .625rem;
+  border-radius: var(--radius);
+  background: var(--muted);
+}
+
+.note-draft-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .4rem;
+  margin-top: .6rem;
+  color: var(--muted-foreground);
+  font-size: .8125rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .settings-switch::before, .workspace-disclosure svg { transition: none; }
+}

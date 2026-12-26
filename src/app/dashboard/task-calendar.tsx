@@ -1,10 +1,12 @@
 import { useState } from "react"
 import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react"
 import { Button } from "@/components/ui/button"
+import { useSettingsStore } from "./settings/settings-store"
 import { dateFromKey, dateKey, type Task } from "./task-model"
+import { weekDays } from "./today/today-model"
 
-const monthName = new Intl.DateTimeFormat("en-US", { month: "long", year: "numeric" })
-const weekdays = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
+const monthName = new Intl.DateTimeFormat(undefined, { month: "long", year: "numeric" })
+const weekdayName = new Intl.DateTimeFormat(undefined, { weekday: "short" })
 
 export function TaskCalendar({ tasks, initialDate, selectedId, onSelect, onAdd }: {
   tasks: readonly Task[]
@@ -14,11 +16,12 @@ export function TaskCalendar({ tasks, initialDate, selectedId, onSelect, onAdd }
   onAdd: (day: string) => void
 }) {
   const [month, setMonth] = useState(() => dateFromKey(initialDate))
+  const firstDayOfWeek = useSettingsStore((state) => state.settings.firstDayOfWeek)
   const year = month.getFullYear()
   const index = month.getMonth()
   const today = dateKey(new Date())
   const daysInMonth = new Date(year, index + 1, 0).getDate()
-  const offset = (new Date(year, index, 1).getDay() + 6) % 7
+  const offset = (new Date(year, index, 1).getDay() - firstDayOfWeek + 7) % 7
   const cells = Math.ceil((daysInMonth + offset) / 7) * 7
   const byDate = new Map<string, Task[]>()
   const monthKey = dateKey(new Date(year, index, 1)).slice(0, 7)
@@ -39,7 +42,7 @@ export function TaskCalendar({ tasks, initialDate, selectedId, onSelect, onAdd }
       </header>
       <div className="calendar-scroll" tabIndex={0} role="region" aria-label="Calendar days">
         <div className="calendar-grid">
-          {weekdays.map((day) => <div className="calendar-weekday" key={day}>{day}</div>)}
+          {weekDays(today, firstDayOfWeek).map((day) => <div className="calendar-weekday" key={day}>{weekdayName.format(dateFromKey(day))}</div>)}
           {Array.from({ length: cells }, (_, cell) => {
             const day = cell - offset + 1
             if (day < 1 || day > daysInMonth) return <div key={cell} className="calendar-cell calendar-outside" aria-hidden="true" />

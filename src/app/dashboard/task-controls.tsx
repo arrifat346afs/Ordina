@@ -3,7 +3,11 @@ import { CalendarDaysIcon, ChevronDownIcon } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
-import { formatDue, type ChecklistItem, type Project } from "./task-model"
+import { formatWorkspaceDate } from "./settings/settings-model"
+import { useSettingsStore } from "./settings/settings-store"
+import { dateFromKey, type ChecklistItem, type Project } from "./task-model"
+
+const shortDate = { month: "short", day: "numeric" } as const
 
 export function ChoiceMenu<T extends string>({ label, value, options, onChange, children, className = "" }: {
   label: string
@@ -36,7 +40,8 @@ export function ProjectBadge({ project }: { project: Project }) {
 }
 
 export function DueBadge({ due }: { due: string }) {
-  return <time className="task-chip task-chip-date" dateTime={due}><CalendarDaysIcon />{formatDue(due)}</time>
+  const dateFormat = useSettingsStore(({ settings }) => settings.dateFormat)
+  return <time className="task-chip task-chip-date" dateTime={due}><CalendarDaysIcon />{formatWorkspaceDate(dateFromKey(due), dateFormat, shortDate)}</time>
 }
 
 export function TaskCheck({ checked, label, onChange }: { checked: boolean; label: string; onChange: () => void }) {
