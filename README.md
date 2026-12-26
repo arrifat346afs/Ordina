@@ -7,7 +7,7 @@ Ordina is a local-first task workspace for organizing work in a board, list, or 
 - Organize tasks into Inbox, Planned, In progress, and Done. Search tasks and filter by project, priority, or status.
 - Set due dates with the calendar picker, add checklists, and bookmark tasks for quick access.
 - Browse project folders, search notes, and keep documents open in tabs. Format standalone and linked notes, and turn unchecked note items into Inbox tasks.
-- See tasks due today in **Today**. **Task Assistant** lists open tasks that are due today, overdue, or high priority.
+- Use **Today** to browse days, see due tasks and recent notes, check project progress, and schedule time blocks. **Task Assistant** lists open tasks that are due today, overdue, or high priority.
 - Set a default task view in **Settings** and switch between light and dark mode from the page header.
 
 Tasks and preferences are saved in local storage. There is no account or cloud sync, and the desktop app and browser preview do not share a workspace.

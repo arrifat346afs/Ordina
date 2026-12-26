@@ -18,6 +18,7 @@ import { useTasksStore } from "./stores/tasks-store"
 import { dockedDetailsQuery, useWorkspaceNavigationStore } from "./stores/workspace-navigation-store"
 import { useWorkspacePreferencesStore } from "./stores/workspace-preferences-store"
 import { useWorkspaceStorageError } from "./stores/workspace-storage"
+import { TodayPage } from "./today/today-page"
 import { WorkspacePageContent } from "./workspace-pages"
 
 const NotesWorkspace = lazy(() => import("./notes/notes-workspace"))
@@ -79,7 +80,9 @@ export default function Dashboard() {
             {view === "List" && <TaskList tasks={visible} selectedId={selectedId} {...actions} />}
             {view === "Calendar" && <TaskCalendar tasks={visible} initialDate={calendarDate} selectedId={selectedId} onSelect={selectTask} onAdd={(date) => addTask(undefined, date)} />}
           </div>
-        </> : page === "Notes" ? (
+        </> : page === "Today" ? (
+          <TodayPage tasks={tasks} selectedId={selectedId} onSelect={selectTask} onComplete={toggleComplete} onAdd={(due) => addTask(undefined, due)} onNavigate={navigate} />
+        ) : page === "Notes" ? (
           <Suspense fallback={<p className="workspace-content secondary-content" role="status">Loading notes…</p>}>
             <NotesWorkspace onOpenTask={(id) => { navigate("Tasks"); selectTask(id) }} />
           </Suspense>

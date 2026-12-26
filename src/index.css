@@ -338,6 +338,89 @@
 .workspace-box h2 { font-weight: 650; }
 .workspace-box p { color: var(--muted-foreground); font-size: 13px; }
 .workspace-box .task-list { width: 100%; }
+.today-workspace { display: flex; flex: 1; flex-direction: column; min-width: 0; min-height: 0; container: today / inline-size; }
+.today-header .workspace-heading { align-items: flex-start; }
+.today-header h1 { font-size: clamp(24px, 4cqi, 36px); line-height: 1.12; }
+.workspace-heading-subtitle { margin-top: 4px; color: var(--muted-foreground); font-size: 14px; }
+.today-header .workspace-heading-actions { gap: clamp(4px, 1cqi, 12px); }
+.today-content { display: grid; align-content: start; gap: clamp(12px, 2cqi, 24px); padding-top: 24px; }
+.today-row { display: grid; grid-template-columns: minmax(0, 1.13fr) minmax(0, 1fr); gap: clamp(12px, 1.8cqi, 20px); }
+.today-row-bottom { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.today-summary, .today-week, .today-panel { min-width: 0; gap: 12px; border: 1px solid var(--border); box-shadow: none; padding: clamp(12px, 1.6cqi, 20px); }
+.today-summary { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; min-height: 104px; }
+.today-summary-lead { display: flex; align-items: center; gap: 10px; }
+.today-summary-lead h2, .today-panel-heading h2 { font-size: 16px; font-weight: 650; }
+.today-summary-lead p { margin-top: 2px; color: var(--muted-foreground); font-size: 12px; }
+.today-icon-tile { display: inline-grid; flex: none; place-items: center; width: 34px; height: 34px; border-radius: var(--radius); background: var(--accent); color: var(--accent-foreground); }
+.today-icon-tile svg { width: 17px; height: 17px; }
+.today-summary .today-icon-tile { width: 46px; height: 46px; }
+.today-summary .today-icon-tile svg { width: 23px; height: 23px; }
+.today-highlights { display: grid; gap: 4px; margin-inline-start: 4px; padding-inline-start: 12px; border-inline-start: 1px solid var(--border); color: var(--muted-foreground); font-size: 12px; }
+ul.today-highlights { padding-inline-start: 24px; list-style: disc; }
+.today-highlights li { overflow-wrap: anywhere; }
+.today-highlights li::marker { color: var(--primary); }
+.today-week { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-content: center; align-items: center; gap: 3px; padding-inline: clamp(4px, .9cqi, 12px); }
+.today-week-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; }
+.today-week-days button { height: auto; min-height: 48px; min-width: 0; flex-direction: column; gap: 1px; padding: 4px 1px; font-size: 12px; }
+.today-week-days small { font-size: 10px; font-weight: 400; opacity: .85; }
+.today-week-reset { grid-column: 2; justify-self: center; }
+.today-panel-heading { display: flex; align-items: center; gap: 8px; }
+.today-panel-heading > svg { width: 20px; height: 20px; flex: none; color: var(--primary); }
+.today-panel-heading h2 { flex: 1; }
+.today-list > li { border-bottom: 1px solid var(--border); }
+.today-list > li:last-child { border-bottom: 0; }
+.today-task-row { display: grid; min-height: 46px; grid-template-columns: auto minmax(0, 1fr) auto minmax(4.5rem, auto); align-items: center; gap: 12px; padding: 7px 4px; }
+.today-task-row .task-title-link { font-size: 14px; font-weight: 550; }
+.today-task-date { text-align: end; color: var(--muted-foreground); font-size: 12px; }
+.today-empty { padding: 14px 4px; color: var(--muted-foreground); font-size: 13px; }
+.today-overview-row { display: flex; align-items: center; gap: 9px; width: 100%; border-radius: var(--radius); padding: 11px 4px; text-align: start; }
+.today-overview-row:hover, .today-overview-row:focus-visible { background: var(--accent); color: var(--accent-foreground); }
+.today-overview-row:focus-visible, .today-time-block:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
+.today-overview-copy { flex: 1; min-width: 0; }
+.today-overview-row strong { font-weight: 600; }
+.today-overview-copy strong, .today-overview-copy small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.today-overview-row small { color: var(--muted-foreground); font-size: 11px; }
+.today-note-date { flex: none; text-align: end; }
+.today-project-name { min-width: 0; flex: 1; overflow-wrap: anywhere; }
+.today-project-progress { display: flex; flex: 0 0 44%; align-items: center; gap: 8px; }
+.today-project-progress small { min-width: 3ch; text-align: end; }
+.today-project-progress progress { appearance: none; flex: 1; min-width: 0; height: 7px; overflow: hidden; border-radius: var(--radius); background: var(--muted); }
+.today-project-progress progress::-webkit-progress-bar { background: var(--muted); }
+.today-project-progress progress::-webkit-progress-value { border-radius: var(--radius); background: var(--primary); }
+.today-project-progress progress::-moz-progress-bar { border-radius: var(--radius); background: var(--primary); }
+.today-search-button kbd { border-radius: calc(var(--radius) * .6); background: var(--muted); color: var(--muted-foreground); padding: 2px 5px; font-size: 11px; }
+.today-search-results { display: grid; max-height: 45dvh; overflow: auto; }
+.today-search-results button { justify-content: space-between; min-width: 0; text-align: start; }
+.today-search-results button span { overflow: hidden; text-overflow: ellipsis; }
+.today-search-results small { color: var(--muted-foreground); }
+.today-timeline { --timeline-hour: 2.375rem; display: grid; grid-template-columns: 3rem minmax(0, 1fr); margin-block: 8px; }
+.today-timeline-hour { grid-column: 1; color: var(--muted-foreground); font-size: 12px; }
+.today-timeline-hour span { display: block; transform: translateY(-50%); }
+.today-timeline-track { position: relative; grid-column: 2; min-width: 0; border-bottom: 1px solid var(--border); background: repeating-linear-gradient(to bottom, var(--border) 0 1px, transparent 1px var(--timeline-hour)); }
+.today-timeline-empty { position: absolute; inset: 50% 0 auto; translate: 0 -50%; margin-inline: auto; width: fit-content; border-radius: var(--radius); background: var(--card); color: var(--muted-foreground); padding: 3px 8px; font-size: 12px; }
+.today-time-block { position: absolute; display: flex; flex-direction: column; justify-content: center; min-width: 0; overflow: hidden; border-inline-start: 3px solid var(--primary); border-radius: var(--radius); padding: 0 6px; background: var(--accent); color: var(--accent-foreground); text-align: start; font-size: 12px; line-height: 1.2; }
+.today-time-block:hover { background: var(--secondary); color: var(--secondary-foreground); }
+.today-time-block strong { font-weight: 650; }
+.today-time-block strong, .today-time-block small { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@container today (max-width: 900px) {
+  .today-summary { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .today-highlights { margin-inline-start: 0; }
+}
+@container today (max-width: 700px) {
+  .today-row, .today-row-bottom { grid-template-columns: minmax(0, 1fr); }
+  .today-timeline { --timeline-hour: 2rem; }
+  .today-header .today-search-button { width: 34px; padding-inline: 0; }
+  .today-search-button span, .today-search-button kbd { display: none; }
+}
+@container today (max-width: 420px) {
+  .today-week-days button { font-size: 11px; }
+  .today-week-days small { font-size: 9px; }
+  .today-task-row { grid-template-columns: auto minmax(0, 1fr) auto; gap: 8px; }
+  .today-task-date, .today-note-date { display: none; }
+  .today-panel-heading { gap: 5px; }
+  .today-panel-heading h2 { font-size: 14px; }
+}
+
 .notes-workspace { display: flex; flex: 1; flex-direction: column; min-width: 0; min-height: 0; container: notes / inline-size; }
 .notes-header { padding-bottom: 16px; }
 .notes-header .notes-library-toggle, .notes-header .notes-actions-toggle { display: none; }

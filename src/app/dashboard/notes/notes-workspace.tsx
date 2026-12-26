@@ -6,17 +6,11 @@ import { Input } from "@/components/ui/input"
 import { useNoteTabsStore } from "../stores/note-tabs-store"
 import { useNotesStore } from "../stores/notes-store"
 import { useTasksStore } from "../stores/tasks-store"
-import { dateKey, formatDue, projects, type Project } from "../task-model"
+import { dateKey, projects, type Project } from "../task-model"
 import { WorkspaceHeading } from "../workspace-heading"
 import { NoteActions } from "./note-actions"
 import { NoteEditor } from "./note-editor"
-import { relatedNoteId, type LibraryNote } from "./note-model"
-
-const dateTime = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" })
-
-function formatUpdated(updated: string) {
-  return updated.includes("T") ? dateTime.format(new Date(updated)) : formatDue(updated, true)
-}
+import { buildNoteLibrary, formatNoteUpdated, type LibraryNote } from "./note-model"
 
 export default function NotesWorkspace({ onOpenTask }: { onOpenTask: (id: string) => void }) {
   const tasks = useTasksStore((state) => state.tasks)
@@ -28,16 +22,7 @@ export default function NotesWorkspace({ onOpenTask }: { onOpenTask: (id: string
   const [deleteId, setDeleteId] = useState<string | null>(null)
   const search = useRef<HTMLInputElement>(null)
 
-  const library = useMemo(() => {
-    const result: LibraryNote[] = notes.map((note) => ({ ...note, kind: "standalone" }))
-    for (const { id, title, project, relatedNote, notes: body } of tasks) {
-      const source = { taskId: id, taskTitle: title, project }
-      if (relatedNote) result.push({ ...relatedNote, ...source, id: relatedNoteId(id), kind: "related" })
-      const taskNoteId = `task:${id}`
-      if (body.trim() || tabs.includes(taskNoteId)) result.push({ ...source, id: taskNoteId, title, body, updated: "", kind: "task" })
-    }
-    return result.sort((a, b) => b.updated.localeCompare(a.updated))
-  }, [notes, tasks, tabs])
+  const library = useMemo(() => buildNoteLibrary(notes, tasks, tabs), [notes, tasks, tabs])
   const byId = useMemo(() => new Map(library.map((note) => [note.id, note])), [library])
 
   useEffect(() => {
@@ -105,7 +90,7 @@ export default function NotesWorkspace({ onOpenTask }: { onOpenTask: (id: string
               {visible.map((note) => <li key={note.id}>
                 <button type="button" className="notes-list-item" aria-pressed={note.id === activeId} onClick={() => showNote(note.id)}>
                   <FileTextIcon aria-hidden="true" />
-                  <span><strong>{note.title.trim() || "Untitled note"}</strong><small>{note.updated ? formatUpdated(note.updated) : note.project}</small></span>
+                  <span><strong>{note.title.trim() || "Untitled note"}</strong><small>{note.updated ? formatNoteUpdated(note.updated) : note.project}</small></span>
                 </button>
               </li>)}
             </ul> : <p className="notes-pane-empty">{matches ? "No notes match your search." : "No notes in this folder."}</p>}
@@ -152,7 +137,7 @@ function NoteDocument({ note, onChange }: { note: LibraryNote; onChange: (patch:
   const heading = <header className="notes-document-header">
     {note.kind === "task" ? <h2>{note.title}</h2> : <input className="notes-title-input" aria-label="Note title" placeholder="Untitled note" value={note.title} onChange={(event) => onChange({ title: event.currentTarget.value })} autoFocus={!note.title} />}
     <p className="notes-document-meta">
-      {note.updated && <span><CalendarDaysIcon /> <time dateTime={note.updated}>{formatUpdated(note.updated)}</time></span>}
+      {note.updated && <span><CalendarDaysIcon /> <time dateTime={note.updated}>{formatNoteUpdated(note.updated)}</time></span>}
       <span><FolderIcon /> {note.project}</span>
     </p>
   </header>

@@ -5,7 +5,7 @@ import { flushSync } from "react-dom"
 import { Button } from "@/components/ui/button"
 import { SidebarTrigger } from "@/components/ui/sidebar"
 
-export function WorkspaceHeading({ title, icon: Icon, children }: { title: string; icon: LucideIcon; children?: ReactNode }) {
+export function WorkspaceHeading({ title, icon: Icon, subtitle, children }: { title: string; icon?: LucideIcon; subtitle?: ReactNode; children?: ReactNode }) {
   const { resolvedTheme, setTheme } = useTheme()
   const dark = resolvedTheme === "dark"
   const label = dark ? "Switch to light mode" : "Switch to dark mode"
@@ -37,8 +37,8 @@ export function WorkspaceHeading({ title, icon: Icon, children }: { title: strin
   return (
     <div className="workspace-heading">
       <SidebarTrigger className="workspace-nav-trigger" />
-      <Icon className="workspace-heading-icon" />
-      <h1>{title}</h1>
+      {Icon && <Icon className="workspace-heading-icon" />}
+      {subtitle ? <div><h1>{title}</h1><p className="workspace-heading-subtitle">{subtitle}</p></div> : <h1>{title}</h1>}
       <div className="workspace-heading-actions">
         {children}
         <Button variant="ghost" size="icon-sm" aria-label={label} title={label} onClick={toggleTheme}>

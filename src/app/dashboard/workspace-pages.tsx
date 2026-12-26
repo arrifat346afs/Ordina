@@ -6,11 +6,11 @@ import { ChoiceMenu } from "./task-controls"
 import { dateKey, views, type Task, type TaskView, type WorkspacePage } from "./task-model"
 import { WorkspaceHeading } from "./workspace-heading"
 
-const pageIcons = { Today: CalendarDaysIcon, Calendar: CalendarDaysIcon, Bookmarks: BookmarkIcon, Settings: SettingsIcon, "Task Assistant": SparklesIcon }
+const pageIcons = { Calendar: CalendarDaysIcon, Bookmarks: BookmarkIcon, Settings: SettingsIcon, "Task Assistant": SparklesIcon }
 const viewOptions = views.map((value) => ({ value, label: value }))
 
 export function WorkspacePageContent({ page, tasks, selectedId, calendarDate, defaultView, onSetDefaultView, onAdd, onSelect, onComplete }: {
-  page: Exclude<WorkspacePage, "Tasks" | "Notes">
+  page: Exclude<WorkspacePage, "Tasks" | "Notes" | "Today">
   tasks: readonly Task[]
   selectedId: string | null
   calendarDate: string
@@ -28,11 +28,10 @@ export function WorkspacePageContent({ page, tasks, selectedId, calendarDate, de
     <>
       <header className="workspace-toolbar">
         <WorkspaceHeading title={page} icon={Icon}>
-          {(page === "Today" || page === "Calendar") && <Button className="task-control" size="sm" onClick={() => onAdd(page === "Today" ? today : undefined)}><PlusIcon />New task</Button>}
+          {page === "Calendar" && <Button className="task-control" size="sm" onClick={() => onAdd()}><PlusIcon />New task</Button>}
         </WorkspaceHeading>
       </header>
       <div className="workspace-content secondary-content">
-        {page === "Today" && <TaskList {...listProps} tasks={tasks.filter((task) => task.due === today)} empty="No tasks are due today." />}
         {page === "Calendar" && <TaskCalendar tasks={tasks} initialDate={calendarDate} selectedId={selectedId} onSelect={onSelect} onAdd={onAdd} />}
         {page === "Bookmarks" && <TaskList {...listProps} tasks={tasks.filter((task) => task.bookmarked)} empty="No bookmarks yet. Bookmark a task from its details menu." />}
         {page === "Settings" && (
