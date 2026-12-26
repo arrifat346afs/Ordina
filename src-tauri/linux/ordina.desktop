@@ -4,6 +4,6 @@ Name=Ordina
 Comment=Organize your tasks, notes, calendar, and bookmarks
 Exec={{exec}}{{exec_arg}}
 Icon={{icon}}
-StartupWMClass=ordina
+StartupWMClass=Ordina
 Terminal=false
 Categories=Office;

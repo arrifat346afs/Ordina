@@ -64,6 +64,10 @@ jobs:
           APPLE_SIGNING_IDENTITY: ${{ runner.os == 'macOS' && '-' || '' }}
         run: bun run tauri build --ci ${{ matrix.args }} -- --locked
 
+      - name: Finalize AppImage desktop metadata
+        if: runner.os == 'Linux'
+        run: bash src-tauri/linux/finalize-appimage.sh "${{ matrix.bundle-dir }}/appimage"
+
       - name: Package for Arch Linux
         if: runner.os == 'Linux'
         run: |

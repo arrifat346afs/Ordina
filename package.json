@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc && vite build",
+    "build:appimage": "tauri build --bundles appimage && bash src-tauri/linux/finalize-appimage.sh src-tauri/target/release/bundle/appimage",
     "preview": "vite preview",
     "tauri": "tauri"
   },

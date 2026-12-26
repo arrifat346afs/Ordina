@@ -36,7 +36,8 @@ Install Rust and the [Tauri v2 prerequisites](https://v2.tauri.app/start/prerequ
 
 ```sh
 bun run tauri dev    # Launch the desktop app with hot reload
-bun run tauri build  # Build and bundle the desktop app
+bun run tauri build     # Build and bundle the desktop app
+bun run build:appimage  # Build the Linux AppImage with launcher and icon metadata
 ```
 
 `tauri dev` starts Vite automatically. Stop any standalone Vite server first so port 1420 is available.
