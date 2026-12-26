@@ -13,6 +13,8 @@ import { startupPages } from "./settings-model"
 import { ShortcutSettings } from "./settings-shortcuts"
 import { StorageSettings } from "./settings-storage"
 import { useSettingsStore } from "./settings-store"
+import { ThemePicker } from "./theme-picker"
+import { resolvePalette } from "./theme-palettes"
 import "./settings.css"
 
 const categories = {
@@ -98,11 +100,12 @@ const accents = [
 function AppearanceSettings() {
   const { settings, updateSettings } = useSettingsStore()
   return <>
-    <SettingsCard title="Theme" description="Choose your colors or follow your device’s theme.">
+    <SettingsCard title="Theme" description="Choose a color palette and display mode.">
       <SettingsSelect label="Theme mode" value={settings.theme} items={[{ value: "light", label: "Light" }, { value: "dark", label: "Dark" }, { value: "system", label: "System" }]} onChange={(theme) => updateSettings({ theme })} />
-      <SettingsRow label="Accent color">{(id) => <div className="settings-swatches" role="group" aria-labelledby={id}>
+      <ThemePicker />
+      {resolvePalette(settings.palette) === "default" && <SettingsRow label="Accent color">{(id) => <div className="settings-swatches" role="group" aria-labelledby={id}>
         {accents.map(({ value, label }) => <Button key={value} variant={value === settings.accent ? "secondary" : "outline"} size="sm" aria-pressed={value === settings.accent} onClick={() => updateSettings({ accent: value })}><span className="settings-swatch" data-accent-option={value} aria-hidden="true" />{label}</Button>)}
-      </div>}</SettingsRow>
+      </div>}</SettingsRow>}
     </SettingsCard>
     <SettingsCard title="Interface" description="Adjust spacing, text size, and navigation.">
       <SettingsSelect label="Density" value={settings.density} items={[{ value: "comfortable", label: "Comfortable" }, { value: "compact", label: "Compact" }]} onChange={(density) => updateSettings({ density })} />

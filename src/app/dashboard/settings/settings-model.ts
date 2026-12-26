@@ -13,9 +13,10 @@ export const providerEndpoints: Record<AIProvider, string> = {
 
 const shortcut = z.string().regex(/^Mod\+(?:Alt\+)?(?:Shift\+)?[A-Z0-9]$/)
 export const defaultShortcuts = {
-  todaySearch: "Mod+K", notesSearch: "Mod+Shift+K", bookmarkSearch: "Mod+K", sidebar: "Mod+B",
+  todaySearch: "Mod+K", notesSearch: "Mod+Shift+K", bookmarkSearch: "Mod+Alt+K", sidebar: "Mod+B",
 }
 export type ShortcutAction = keyof typeof defaultShortcuts
+const shortcutActions = Object.keys(defaultShortcuts) as ShortcutAction[]
 
 const aiSettingsSchema = z.object({
   enabled: z.boolean().catch(false),
@@ -32,6 +33,7 @@ const settingsSchema = z.object({
   firstDayOfWeek: z.union([z.literal(0), z.literal(1), z.literal(2), z.literal(3), z.literal(4), z.literal(5), z.literal(6)]).catch(0),
   notifications: z.boolean().catch(false),
   theme: z.enum(["system", "light", "dark"]).catch("light"),
+  palette: z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/).catch("default"),
   accent: z.enum(["default", "gold", "blue"]).catch("default"),
   density: z.enum(["comfortable", "compact"]).catch("comfortable"),
   fontSize: z.enum(["small", "default", "large"]).catch("default"),
@@ -59,20 +61,26 @@ export function normalizeWorkspaceSettings(value: unknown): WorkspaceSettings {
   const result = settingsSchema.safeParse(value)
   if (!result.success) return defaultSettings
   const settings = result.data
-  const invalidShortcut = (Object.keys(defaultShortcuts) as ShortcutAction[]).some((action) => {
-    const binding = settings.shortcuts[action]
-    return isReservedShortcut(binding, action) || conflictingShortcut(settings.shortcuts, action, binding)
+  const shortcuts = { ...settings.shortcuts }
+  const used = new Set<string>()
+  // Keep the workspace binding when older page-specific bindings overlap.
+  const unassigned = shortcutActions.filter((action) => {
+    const binding = shortcuts[action]
+    if (used.has(binding) || isReservedShortcut(binding, action)) return true
+    used.add(binding)
+    return false
   })
-  return invalidShortcut
-    ? { ...settings, shortcuts: defaultShortcuts }
-    : settings
+  for (const action of unassigned) {
+    const choices = [defaultShortcuts[action], ...Object.values(defaultShortcuts), "Mod+Alt+Shift+K"]
+    const binding = choices.find((choice) => !used.has(choice) && !isReservedShortcut(choice, action))!
+    shortcuts[action] = binding
+    used.add(binding)
+  }
+  return { ...settings, shortcuts }
 }
 
 export function conflictingShortcut(shortcuts: WorkspaceSettings["shortcuts"], action: ShortcutAction, binding: string): ShortcutAction | undefined {
-  const searches = ["todaySearch", "notesSearch", "bookmarkSearch"] as const
-  // Search shortcuts are only active on their own pages; the sidebar shortcut is global.
-  if (action === "sidebar") return searches.find((search) => shortcuts[search] === binding)
-  return shortcuts.sidebar === binding ? "sidebar" : undefined
+  return shortcutActions.find((other) => other !== action && shortcuts[other] === binding)
 }
 
 // Text editing and standard browser/window shortcuts take precedence.

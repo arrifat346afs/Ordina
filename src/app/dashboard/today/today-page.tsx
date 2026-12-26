@@ -17,7 +17,7 @@ import { TaskCheck } from "../task-controls"
 import { dateFromKey, dateKey, priorities, type Project, type Task, type WorkspacePage } from "../task-model"
 import { WorkspaceHeading } from "../workspace-heading"
 import { DayTimeline } from "./day-timeline"
-import { TodayNewMenu, TodaySearch } from "./today-controls"
+import { TodayNewMenu } from "./today-controls"
 import { offsetDay, weekDays, type TimeBlock } from "./today-model"
 
 const weekday = new Intl.DateTimeFormat(undefined, { weekday: "short" })
@@ -68,7 +68,6 @@ export function TodayPage({ tasks, selectedId, onSelect, onComplete, onAdd, onNa
     <div className="today-workspace">
       <header className="workspace-toolbar today-header">
         <WorkspaceHeading title="Today" subtitle={<time dateTime={day}>{formatWorkspaceDate(dateFromKey(day), dateFormat, { weekday: "long", month: "long", day: "numeric" })}</time>}>
-          <TodaySearch tasks={tasks} notes={notes} onNavigate={onNavigate} onSelectTask={onSelect} onOpenNote={openNote} />
           <TodayNewMenu onTask={() => onAdd(day)} onNote={() => openNote(useNotesStore.getState().addNote("Personal"))} onBlock={() => setEditing("new")} />
         </WorkspaceHeading>
       </header>

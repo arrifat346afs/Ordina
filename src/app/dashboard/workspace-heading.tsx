@@ -1,15 +1,20 @@
-import { MoonIcon, SunIcon, type LucideIcon } from "lucide-react"
+import { MoonIcon, SearchIcon, SunIcon, type LucideIcon } from "lucide-react"
 import { useTheme } from "next-themes"
 import type { MouseEvent, ReactNode } from "react"
 import { flushSync } from "react-dom"
 import { Button } from "@/components/ui/button"
 import { SidebarTrigger } from "@/components/ui/sidebar"
 import { useSettingsStore } from "./settings/settings-store"
+import { shortcutLabels } from "./settings/settings-model"
+import { useWorkspaceNavigationStore } from "./stores/workspace-navigation-store"
 
 export function WorkspaceHeading({ title, icon: Icon, subtitle, children }: { title: string; icon?: LucideIcon; subtitle?: ReactNode; children?: ReactNode }) {
   const { resolvedTheme } = useTheme()
   const reducedMotion = useSettingsStore(({ settings }) => settings.reducedMotion)
   const updateSettings = useSettingsStore((state) => state.updateSettings)
+  const searchBinding = useSettingsStore(({ settings }) => settings.shortcuts.todaySearch)
+  const shortcut = shortcutLabels(searchBinding)
+  const setCommandPaletteOpen = useWorkspaceNavigationStore((state) => state.setCommandPaletteOpen)
   const dark = resolvedTheme === "dark"
   const label = dark ? "Switch to light mode" : "Switch to dark mode"
 
@@ -43,6 +48,9 @@ export function WorkspaceHeading({ title, icon: Icon, subtitle, children }: { ti
       {Icon && <Icon className="workspace-heading-icon" />}
       {subtitle ? <div><h1>{title}</h1><p className="workspace-heading-subtitle">{subtitle}</p></div> : <h1>{title}</h1>}
       <div className="workspace-heading-actions">
+        <Button variant="outline" size="icon-sm" className="workspace-command-trigger" aria-label="Open command palette" aria-keyshortcuts={shortcut.aria} title={`Search or go to (${shortcut.visible})`} onClick={() => setCommandPaletteOpen(true)}>
+          <SearchIcon /><span>Search or go to…</span><kbd>{shortcut.visible}</kbd>
+        </Button>
         {children}
         <Button variant="ghost" size="icon-sm" aria-label={label} title={label} onClick={toggleTheme}>
           {dark ? <SunIcon /> : <MoonIcon />}

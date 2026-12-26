@@ -4,7 +4,7 @@ import {
   BookmarkIcon, ChevronRightIcon, DownloadIcon, EllipsisIcon, FolderIcon, FolderPlusIcon, Grid2X2Icon,
   InboxIcon, ListIcon, ListTodoIcon, LoaderCircleIcon, PencilIcon, PlusIcon, SearchIcon, Trash2Icon, UploadIcon,
 } from "lucide-react"
-import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type DragEvent, type FormEvent, type ReactNode } from "react"
+import { useId, useLayoutEffect, useMemo, useRef, useState, type DragEvent, type FormEvent, type ReactNode } from "react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
@@ -12,10 +12,11 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { Input } from "@/components/ui/input"
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet"
-import { matchesShortcut, shortcutLabels } from "../settings/settings-model"
+import { shortcutLabels } from "../settings/settings-model"
 import { useSettingsStore } from "../settings/settings-store"
 import { useBookmarksStore } from "../stores/bookmarks-store"
 import { saveLocalExport } from "../stores/workspace-io"
+import { useWorkspaceNavigationStore } from "../stores/workspace-navigation-store"
 import { ChoiceMenu } from "../task-controls"
 import { lanes, type Task } from "../task-model"
 import { WorkspaceHeading } from "../workspace-heading"
@@ -125,6 +126,7 @@ export function BookmarkPage({ tasks, selectedTaskId, onSelectTask }: {
   const showInspector = docked && filter !== "tasks" && !selectedTaskId
   const frame = useRef<HTMLDivElement>(null)
   const search = useRef<HTMLInputElement>(null)
+  const searchRequested = useWorkspaceNavigationStore((state) => state.searchPage === "Bookmarks")
   const fileInput = useRef<HTMLInputElement>(null)
 
   useLayoutEffect(() => {
@@ -136,15 +138,11 @@ export function BookmarkPage({ tasks, selectedTaskId, onSelectTask }: {
     return () => observer.disconnect()
   }, [])
 
-  useEffect(() => {
-    function shortcut(event: KeyboardEvent) {
-      if (overlay || (!showInspector && selectedId) || !matchesShortcut(event, searchBinding)) return
-      event.preventDefault()
-      search.current?.focus()
-    }
-    window.addEventListener("keydown", shortcut)
-    return () => window.removeEventListener("keydown", shortcut)
-  }, [overlay, searchBinding, selectedId, showInspector])
+  useLayoutEffect(() => {
+    if (!searchRequested) return
+    search.current?.focus()
+    useWorkspaceNavigationStore.getState().clearPageSearch()
+  }, [searchRequested])
 
   const counts = useMemo(() => {
     const byId = new Map<string | null, number>()

@@ -25,6 +25,7 @@ import { useTasksStore } from "./stores/tasks-store"
 import { dockedDetailsQuery, useWorkspaceNavigationStore } from "./stores/workspace-navigation-store"
 import { useWorkspaceStorageError } from "./stores/workspace-storage"
 import { TodayPage } from "./today/today-page"
+import { WorkspaceCommandPalette } from "./workspace-command-palette"
 import { TaskAssistantPage } from "./workspace-pages"
 
 const NotesWorkspace = lazy(() => import("./notes/notes-workspace"))
@@ -34,10 +35,13 @@ export default function Dashboard() {
   const { tasks, addTasks, updateTask, updateTaskFields, deleteTask: removeTask, toggleComplete, toggleCheck } = useTasksStore()
   const { view, filters, query } = useTaskBrowsingStore(useShallow(({ view, filters, query }) => ({ view, filters, query })))
   const sidebarOpen = useSettingsStore((state) => state.settings.sidebar === "expanded")
-  const sidebarShortcut = useSettingsStore((state) => state.settings.shortcuts.sidebar)
+  const { sidebar: sidebarShortcut, todaySearch, notesSearch, bookmarkSearch } = useSettingsStore((state) => state.settings.shortcuts)
   const matchesSidebarShortcut = useCallback((event: KeyboardEvent) => matchesShortcut(event, sidebarShortcut), [sidebarShortcut])
   const updateSettings = useSettingsStore((state) => state.updateSettings)
-  const { page, navigate, selectedId, selectTask, overlay, setOverlay } = useWorkspaceNavigationStore()
+  const { page, navigate, selectedId, selectTask, overlay, setOverlay, commandPaletteOpen, setCommandPaletteOpen, openPageSearch } = useWorkspaceNavigationStore(useShallow(
+    ({ page, navigate, selectedId, selectTask, overlay, setOverlay, commandPaletteOpen, setCommandPaletteOpen, openPageSearch }) =>
+      ({ page, navigate, selectedId, selectTask, overlay, setOverlay, commandPaletteOpen, setCommandPaletteOpen, openPageSearch }),
+  ))
   const storageError = useWorkspaceStorageError()
   const [docked, setDocked] = useState(() => matchMedia(dockedDetailsQuery).matches)
   const [noteDrafts, setNoteDrafts] = useState<ReadonlyMap<string, NoteDraft>>(() => new Map())
@@ -48,6 +52,18 @@ export default function Dashboard() {
     media.addEventListener("change", handleResize)
     return () => media.removeEventListener("change", handleResize)
   }, [])
+
+  useEffect(() => {
+    function handleShortcut(event: KeyboardEvent) {
+      if (matchesShortcut(event, todaySearch)) setCommandPaletteOpen(true)
+      else if (matchesShortcut(event, notesSearch)) openPageSearch("Notes")
+      else if (matchesShortcut(event, bookmarkSearch)) openPageSearch("Bookmarks")
+      else return
+      event.preventDefault()
+    }
+    window.addEventListener("keydown", handleShortcut)
+    return () => window.removeEventListener("keydown", handleShortcut)
+  }, [todaySearch, notesSearch, bookmarkSearch, setCommandPaletteOpen, openPageSearch])
 
   const selected = tasks.find((task) => task.id === selectedId)
   const deleteTask = overlay?.kind === "delete" ? tasks.find((task) => task.id === overlay.id) : undefined
@@ -107,6 +123,7 @@ export default function Dashboard() {
         ) : <TaskAssistantPage tasks={tasks} selectedId={selectedId} {...actions} />}
         {storageError && <p className="workspace-storage-error" role="status">This window can’t save changes locally. Keep it open to retain your edits.</p>}
       </SidebarInset>
+      {commandPaletteOpen && <WorkspaceCommandPalette />}
       {docked ? details : selected && !overlay && (
         <Sheet open onOpenChange={(open) => { if (!open) closeDetails() }}>
           <SheetContent className="details-sheet" showCloseButton={false}>

@@ -8,9 +8,9 @@ import { conflictingShortcut, defaultShortcuts, isReservedShortcut, shortcutFrom
 import { useSettingsStore } from "./settings-store"
 
 const actions = [
-  { id: "todaySearch", label: "Search workspace", description: "Open Search or go to from Today." },
-  { id: "notesSearch", label: "Search notes", description: "Focus the search box in the Notes library." },
-  { id: "bookmarkSearch", label: "Search bookmarks", description: "Focus the search box in Bookmarks." },
+  { id: "todaySearch", label: "Open command palette", description: "Find tools, tasks, and notes from any workspace page." },
+  { id: "notesSearch", label: "Search notes", description: "Go to Notes and focus the library search box." },
+  { id: "bookmarkSearch", label: "Search bookmarks", description: "Go to Bookmarks and focus its search box." },
   { id: "sidebar", label: "Toggle sidebar", description: "Open or close the sidebar when you’re not typing." },
 ] as const
 

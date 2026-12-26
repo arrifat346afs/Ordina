@@ -1,13 +1,14 @@
 import { CalendarDaysIcon, FileTextIcon, FolderIcon, FolderOpenIcon, PlusIcon, SearchIcon, SparklesIcon, XIcon } from "lucide-react"
-import { useEffect, useMemo, useRef, useState, type Dispatch, type SetStateAction } from "react"
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type Dispatch, type SetStateAction } from "react"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
-import { editorFontFamilies, matchesShortcut, shortcutLabels } from "../settings/settings-model"
+import { editorFontFamilies, shortcutLabels } from "../settings/settings-model"
 import { useSettingsStore } from "../settings/settings-store"
 import { useNoteTabsStore } from "../stores/note-tabs-store"
 import { useNotesStore } from "../stores/notes-store"
 import { useTasksStore } from "../stores/tasks-store"
+import { useWorkspaceNavigationStore } from "../stores/workspace-navigation-store"
 import { dateKey, projects, type Project } from "../task-model"
 import { WorkspaceHeading } from "../workspace-heading"
 import { NoteActions } from "./note-actions"
@@ -27,6 +28,7 @@ export default function NotesWorkspace({ drafts, setDrafts, onOpenTask }: {
   const [pane, setPane] = useState<"library" | "editor" | "actions">("editor")
   const [deleteId, setDeleteId] = useState<string | null>(null)
   const search = useRef<HTMLInputElement>(null)
+  const searchRequested = useWorkspaceNavigationStore((state) => state.searchPage === "Notes")
   const searchBinding = useSettingsStore(({ settings }) => settings.shortcuts.notesSearch)
   const autosave = useSettingsStore(({ settings }) => settings.autosave)
   const dateFormat = useSettingsStore(({ settings }) => settings.dateFormat)
@@ -40,16 +42,15 @@ export default function NotesWorkspace({ drafts, setDrafts, onOpenTask }: {
     if (activeId === undefined && !useNoteTabsStore.getState().tabs.length && library[0]) openNote(library[0].id)
   }, [activeId, byId, library, openNote, retainNotes])
 
-  useEffect(() => {
-    function focusSearch(event: KeyboardEvent) {
-      if (!matchesShortcut(event, searchBinding)) return
-      event.preventDefault()
+  useLayoutEffect(() => {
+    if (!searchRequested) return
+    if (pane !== "library") {
       setPane("library")
-      requestAnimationFrame(() => search.current?.focus())
+      return
     }
-    window.addEventListener("keydown", focusSearch)
-    return () => window.removeEventListener("keydown", focusSearch)
-  }, [searchBinding])
+    search.current?.focus()
+    useWorkspaceNavigationStore.getState().clearPageSearch()
+  }, [searchRequested, pane])
 
   const active = activeId ? byId.get(activeId) : undefined
   const matches = query.trim().toLowerCase()
