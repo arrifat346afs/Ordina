@@ -3,7 +3,7 @@ import type { Task, TaskFields, WorkspacePage } from "../task-model"
 import { useTasksStore } from "./tasks-store"
 
 export const dockedDetailsQuery = "(min-width: 1360px)"
-type Overlay = { kind: "editor"; initial: TaskFields; task?: Task } | { kind: "note" | "delete"; id: string }
+type Overlay = { kind: "editor"; initial: TaskFields; task?: Task } | { kind: "delete"; id: string }
 type WorkspaceNavigationStore = {
   page: WorkspacePage
   selectedId: string | null

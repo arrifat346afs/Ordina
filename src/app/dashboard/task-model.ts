@@ -32,6 +32,7 @@ export type Task = TaskFields & {
   checklist: ChecklistItem[]
   notes: string
   relatedNote?: RelatedNote
+  noteSource?: { id: string; item: string }
   bookmarked?: boolean
 }
 

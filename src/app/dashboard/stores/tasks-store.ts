@@ -4,7 +4,7 @@ import { initialWorkspace, saveWorkspace } from "./workspace-storage"
 
 type TasksStore = {
   tasks: Task[]
-  addTask: (task: Task) => void
+  addTasks: (...tasks: Task[]) => void
   updateTask: (id: string, update: (task: Task) => Task) => void
   updateTaskFields: (id: string, fields: Partial<TaskFields> & { checklist?: Task["checklist"] }) => void
   deleteTask: (id: string) => void
@@ -22,7 +22,7 @@ function withStatus(task: Task, status: Status): Task {
 
 export const useTasksStore = create<TasksStore>((set, get) => ({
   tasks: initialWorkspace.tasks,
-  addTask: (task) => set(({ tasks }) => ({ tasks: [...tasks, task] })),
+  addTasks: (...added) => set(({ tasks }) => ({ tasks: [...tasks, ...added] })),
   updateTask: (id, update) => set(({ tasks }) => ({ tasks: tasks.map((task) => task.id === id ? update(task) : task) })),
   updateTaskFields: (id, fields) => get().updateTask(id, (task) => ({ ...withStatus(task, fields.status ?? task.status), ...fields })),
   deleteTask: (id) => set(({ tasks }) => ({ tasks: tasks.filter((task) => task.id !== id) })),

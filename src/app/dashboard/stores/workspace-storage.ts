@@ -1,11 +1,11 @@
 import { create } from "zustand"
+import type { Note } from "../notes/note-model"
 import { views, type Task, type TaskView } from "../task-model"
 import { seedTasks } from "../task-seed"
 
-// Keep the existing on-disk format while tasks and preferences have separate owners.
 const storageKey = "ordina.workspace.v1"
-type SavedWorkspace = { tasks: Task[]; defaultView: TaskView }
-const defaults: SavedWorkspace = { tasks: seedTasks, defaultView: "Board" }
+type SavedWorkspace = { tasks: Task[]; notes: Note[]; defaultView: TaskView }
+const defaults: SavedWorkspace = { tasks: seedTasks, notes: [], defaultView: "Board" }
 
 function loadWorkspace(): SavedWorkspace {
   try {
@@ -14,6 +14,7 @@ function loadWorkspace(): SavedWorkspace {
     const saved = JSON.parse(raw) as Partial<SavedWorkspace> | null
     return {
       tasks: Array.isArray(saved?.tasks) ? saved.tasks : defaults.tasks,
+      notes: Array.isArray(saved?.notes) ? saved.notes : defaults.notes,
       defaultView: saved?.defaultView && views.includes(saved.defaultView) ? saved.defaultView : defaults.defaultView,
     }
   } catch {

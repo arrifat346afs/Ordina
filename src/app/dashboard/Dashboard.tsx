@@ -1,4 +1,4 @@
-import { useEffect, useState, type CSSProperties } from "react"
+import { lazy, Suspense, useEffect, useState, type CSSProperties } from "react"
 import { useShallow } from "zustand/react/shallow"
 import { AppSidebar } from "@/components/app-sidebar"
 import { Button } from "@/components/ui/button"
@@ -11,6 +11,8 @@ import { TaskEditor } from "./task-editor"
 import { newTaskFields } from "./task-seed"
 import { TaskToolbar } from "./task-toolbar"
 import { dateKey, type Status } from "./task-model"
+import { relatedNoteId } from "./notes/note-model"
+import { useNoteTabsStore } from "./stores/note-tabs-store"
 import { useTaskBrowsingStore } from "./stores/task-browsing-store"
 import { useTasksStore } from "./stores/tasks-store"
 import { dockedDetailsQuery, useWorkspaceNavigationStore } from "./stores/workspace-navigation-store"
@@ -18,10 +20,11 @@ import { useWorkspacePreferencesStore } from "./stores/workspace-preferences-sto
 import { useWorkspaceStorageError } from "./stores/workspace-storage"
 import { WorkspacePageContent } from "./workspace-pages"
 
+const NotesWorkspace = lazy(() => import("./notes/notes-workspace"))
 const sidebarStyle = { "--sidebar-width": "clamp(11.5rem, 15.2vw, 14.5rem)" } as CSSProperties
 
 export default function Dashboard() {
-  const { tasks, addTask: createTask, updateTask, updateTaskFields, deleteTask: removeTask, toggleComplete, toggleCheck } = useTasksStore()
+  const { tasks, addTasks, updateTask, updateTaskFields, deleteTask: removeTask, toggleComplete, toggleCheck } = useTasksStore()
   const { defaultView, setDefaultView } = useWorkspacePreferencesStore()
   const { view, filters, query, setView } = useTaskBrowsingStore(useShallow(({ view, filters, query, setView }) => ({ view, filters, query, setView })))
   const { page, navigate, selectedId, selectTask, overlay, setOverlay } = useWorkspaceNavigationStore()
@@ -36,7 +39,6 @@ export default function Dashboard() {
   }, [])
 
   const selected = tasks.find((task) => task.id === selectedId)
-  const noteTask = overlay?.kind === "note" ? tasks.find((task) => task.id === overlay.id) : undefined
   const deleteTask = overlay?.kind === "delete" ? tasks.find((task) => task.id === overlay.id) : undefined
   const term = query.trim().toLowerCase()
   const visible = tasks.filter((task) => (filters.project === "all" || task.project === filters.project)
@@ -62,7 +64,7 @@ export default function Dashboard() {
     onDelete={() => setOverlay({ kind: "delete", id: selected.id })}
     onComplete={() => toggleComplete(selected.id)} onCheck={(id) => toggleCheck(selected.id, id)}
     onUpdate={(fields) => updateTaskFields(selected.id, fields)}
-    onOpenNote={() => setOverlay({ kind: "note", id: selected.id })}
+    onOpenNote={() => { useNoteTabsStore.getState().openNote(relatedNoteId(selected.id)); navigate("Notes") }}
     onNoteChange={(notes) => updateTask(selected.id, (task) => ({ ...task, notes }))}
     onBookmark={() => updateTask(selected.id, (task) => ({ ...task, bookmarked: !task.bookmarked }))} />
 
@@ -77,7 +79,11 @@ export default function Dashboard() {
             {view === "List" && <TaskList tasks={visible} selectedId={selectedId} {...actions} />}
             {view === "Calendar" && <TaskCalendar tasks={visible} initialDate={calendarDate} selectedId={selectedId} onSelect={selectTask} onAdd={(date) => addTask(undefined, date)} />}
           </div>
-        </> : <WorkspacePageContent page={page} tasks={tasks} selectedId={selectedId} calendarDate={calendarDate} defaultView={defaultView} onSetDefaultView={(next) => { setDefaultView(next); setView(next) }} onAdd={(due) => addTask(undefined, due)} {...actions} onOpenNote={(id) => setOverlay({ kind: "note", id })} />}
+        </> : page === "Notes" ? (
+          <Suspense fallback={<p className="workspace-content secondary-content" role="status">Loading notes…</p>}>
+            <NotesWorkspace onOpenTask={(id) => { navigate("Tasks"); selectTask(id) }} />
+          </Suspense>
+        ) : <WorkspacePageContent page={page} tasks={tasks} selectedId={selectedId} calendarDate={calendarDate} defaultView={defaultView} onSetDefaultView={(next) => { setDefaultView(next); setView(next) }} onAdd={(due) => addTask(undefined, due)} {...actions} />}
         {storageError && <p className="workspace-storage-error" role="status">This window can’t save changes locally. Keep it open to retain your edits.</p>}
       </SidebarInset>
       {docked ? details : selected && !overlay && (
@@ -92,22 +98,10 @@ export default function Dashboard() {
       {overlay?.kind === "editor" && <TaskEditor task={overlay.task} initial={overlay.initial} onClose={closeOverlay} onSave={(draft) => {
         const id = overlay.task?.id ?? crypto.randomUUID()
         if (overlay.task) updateTaskFields(id, draft)
-        else createTask({ ...draft, id, notes: "" })
+        else addTasks({ ...draft, id, notes: "" })
         selectTask(id)
         closeOverlay()
       }} />}
-      {noteTask?.relatedNote && <Sheet open onOpenChange={(open) => { if (!open) closeOverlay() }}>
-        <SheetContent className="editor-sheet">
-          <SheetHeader><SheetTitle>{noteTask.relatedNote.title}</SheetTitle><SheetDescription>Related to {noteTask.title}</SheetDescription></SheetHeader>
-          <div className="note-sheet-body">
-            <label htmlFor="related-note-body">Note</label>
-            <textarea id="related-note-body" className="task-textarea" value={noteTask.relatedNote.body} onChange={(event) => {
-              const body = event.currentTarget.value
-              updateTask(noteTask.id, (task) => task.relatedNote ? { ...task, relatedNote: { ...task.relatedNote, body, updated: dateKey(new Date()) } } : task)
-            }} />
-          </div>
-        </SheetContent>
-      </Sheet>}
       {deleteTask && <Sheet open onOpenChange={(open) => { if (!open) closeOverlay() }}>
         <SheetContent className="editor-sheet">
           <SheetHeader><SheetTitle>Delete task?</SheetTitle><SheetDescription>“{deleteTask.title}” and its checklist and notes will be removed.</SheetDescription></SheetHeader>

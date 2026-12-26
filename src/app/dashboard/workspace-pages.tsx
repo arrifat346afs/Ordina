@@ -1,4 +1,4 @@
-import { BookmarkIcon, CalendarDaysIcon, FileTextIcon, PlusIcon, SettingsIcon, SparklesIcon } from "lucide-react"
+import { BookmarkIcon, CalendarDaysIcon, PlusIcon, SettingsIcon, SparklesIcon } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { TaskList } from "./task-board"
 import { TaskCalendar } from "./task-calendar"
@@ -6,11 +6,11 @@ import { ChoiceMenu } from "./task-controls"
 import { dateKey, views, type Task, type TaskView, type WorkspacePage } from "./task-model"
 import { WorkspaceHeading } from "./workspace-heading"
 
-const pageIcons = { Today: CalendarDaysIcon, Notes: FileTextIcon, Calendar: CalendarDaysIcon, Bookmarks: BookmarkIcon, Settings: SettingsIcon, "Task Assistant": SparklesIcon }
+const pageIcons = { Today: CalendarDaysIcon, Calendar: CalendarDaysIcon, Bookmarks: BookmarkIcon, Settings: SettingsIcon, "Task Assistant": SparklesIcon }
 const viewOptions = views.map((value) => ({ value, label: value }))
 
-export function WorkspacePageContent({ page, tasks, selectedId, calendarDate, defaultView, onSetDefaultView, onAdd, onSelect, onComplete, onOpenNote }: {
-  page: Exclude<WorkspacePage, "Tasks">
+export function WorkspacePageContent({ page, tasks, selectedId, calendarDate, defaultView, onSetDefaultView, onAdd, onSelect, onComplete }: {
+  page: Exclude<WorkspacePage, "Tasks" | "Notes">
   tasks: readonly Task[]
   selectedId: string | null
   calendarDate: string
@@ -19,7 +19,6 @@ export function WorkspacePageContent({ page, tasks, selectedId, calendarDate, de
   onAdd: (due?: string) => void
   onSelect: (id: string) => void
   onComplete: (id: string) => void
-  onOpenNote: (id: string) => void
 }) {
   const Icon = pageIcons[page]
   const today = dateKey(new Date())
@@ -36,7 +35,6 @@ export function WorkspacePageContent({ page, tasks, selectedId, calendarDate, de
         {page === "Today" && <TaskList {...listProps} tasks={tasks.filter((task) => task.due === today)} empty="No tasks are due today." />}
         {page === "Calendar" && <TaskCalendar tasks={tasks} initialDate={calendarDate} selectedId={selectedId} onSelect={onSelect} onAdd={onAdd} />}
         {page === "Bookmarks" && <TaskList {...listProps} tasks={tasks.filter((task) => task.bookmarked)} empty="No bookmarks yet. Bookmark a task from its details menu." />}
-        {page === "Notes" && <NotesPage tasks={tasks} onSelect={onSelect} onOpenNote={onOpenNote} />}
         {page === "Settings" && (
           <section className="workspace-box">
             <h2>Tasks</h2>
@@ -48,17 +46,6 @@ export function WorkspacePageContent({ page, tasks, selectedId, calendarDate, de
       </div>
     </>
   )
-}
-
-function NotesPage({ tasks, onSelect, onOpenNote }: { tasks: readonly Task[]; onSelect: (id: string) => void; onOpenNote: (id: string) => void }) {
-  const withNotes = tasks.filter((task) => task.relatedNote || task.notes.trim())
-  if (!withNotes.length) return <p className="workspace-empty">Notes you add to tasks will appear here.</p>
-  return <ul className="workspace-notes">
-    {withNotes.map((task) => <li key={task.id}>
-      {task.relatedNote && <button type="button" className="related-note" onClick={() => onOpenNote(task.id)}><FileTextIcon /><span><strong>{task.relatedNote.title}</strong><small>{task.title}</small></span></button>}
-      {task.notes.trim() && <button type="button" className="related-note" onClick={() => onSelect(task.id)}><FileTextIcon /><span><strong>{task.title}</strong><small>{task.notes}</small></span></button>}
-    </li>)}
-  </ul>
 }
 
 function TaskAssistant({ tasks, today, ...listProps }: { tasks: readonly Task[]; today: string } & Pick<Parameters<typeof TaskList>[0], "selectedId" | "onSelect" | "onComplete">) {
