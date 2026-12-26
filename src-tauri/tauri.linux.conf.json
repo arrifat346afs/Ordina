@@ -1,10 +1,23 @@
 {
   "productName": "ordina",
+  "identifier": "com.rifat.ordina",
   "bundle": {
     "linux": {
-      "deb": { "desktopTemplate": "linux/ordina.desktop" },
-      "rpm": { "desktopTemplate": "linux/ordina.desktop" },
-      "pacman": { "desktopTemplate": "linux/ordina.desktop" }
+      "deb": {
+        "desktopTemplate": "linux/ordina.desktop",
+        "files": { "/usr/share/metainfo/com.rifat.ordina.metainfo.xml": "linux/com.rifat.ordina.metainfo.xml" }
+      },
+      "rpm": {
+        "desktopTemplate": "linux/ordina.desktop",
+        "files": { "/usr/share/metainfo/com.rifat.ordina.metainfo.xml": "linux/com.rifat.ordina.metainfo.xml" }
+      },
+      "pacman": {
+        "desktopTemplate": "linux/ordina.desktop",
+        "files": { "/usr/share/metainfo/com.rifat.ordina.metainfo.xml": "linux/com.rifat.ordina.metainfo.xml" }
+      },
+      "appimage": {
+        "files": { "/usr/share/metainfo/com.rifat.ordina.metainfo.xml": "linux/com.rifat.ordina.metainfo.xml" }
+      }
     }
   }
 }

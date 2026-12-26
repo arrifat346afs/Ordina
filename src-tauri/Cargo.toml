@@ -1,7 +1,7 @@
 [package]
 name = "ordina"
-version = "0.1.0"
-description = "A Tauri App"
+version = "0.1.1"
+description = "A local-first workspace for organizing tasks"
 authors = ["you"]
 edition = "2024"
 

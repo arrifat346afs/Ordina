@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>com.rifat.ordina</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <name>Ordina</name>
+  <summary>Organize your tasks, notes, calendar, and bookmarks</summary>
+  <description>
+    <p>Ordina keeps your tasks, notes, calendar, and bookmarks in a workspace stored on your device.</p>
+  </description>
+  <launchable type="desktop-id">ordina.desktop</launchable>
+  <url type="homepage">https://github.com/arrifat346afs/Ordina</url>
+  <categories>
+    <category>Office</category>
+  </categories>
+</component>
