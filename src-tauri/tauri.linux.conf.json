@@ -1,0 +1,10 @@
+{
+  "productName": "ordina",
+  "bundle": {
+    "linux": {
+      "deb": { "desktopTemplate": "linux/ordina.desktop" },
+      "rpm": { "desktopTemplate": "linux/ordina.desktop" },
+      "pacman": { "desktopTemplate": "linux/ordina.desktop" }
+    }
+  }
+}

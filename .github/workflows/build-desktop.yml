@@ -1,0 +1,134 @@
+name: Release desktop installers
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: desktop-release
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: ${{ matrix.artifact }}
+    if: github.ref == 'refs/heads/main'
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-22.04
+            artifact: Ordina-linux-x64
+            args: --bundles deb,rpm,pacman,appimage
+            bundle-dir: src-tauri/target/release/bundle
+          - runner: macos-15
+            artifact: Ordina-macos-universal
+            args: --target universal-apple-darwin --bundles app,dmg
+            rust-targets: aarch64-apple-darwin,x86_64-apple-darwin
+            bundle-dir: src-tauri/target/universal-apple-darwin/release/bundle
+          - runner: windows-latest
+            artifact: Ordina-windows-x64
+            args: --bundles msi,nsis
+            bundle-dir: src-tauri/target/release/bundle
+
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Install Linux build dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev \
+            libdbus-1-dev libssl-dev librsvg2-dev libfuse2 patchelf xdg-utils
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+
+      - uses: oven-sh/setup-bun@v2
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.rust-targets }}
+
+      - name: Install frontend dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Build installers
+        env:
+          APPIMAGE_EXTRACT_AND_RUN: '1'
+          APPLE_SIGNING_IDENTITY: ${{ runner.os == 'macOS' && '-' || '' }}
+        run: bun run tauri build --ci ${{ matrix.args }} -- --locked
+
+      - name: Package for Arch Linux
+        if: runner.os == 'Linux'
+        run: |
+          # Tauri generates a local PKGBUILD and archive; makepkg turns them into an installable package.
+          docker run --rm \
+            --volume "$PWD/${{ matrix.bundle-dir }}/pacman:/package" \
+            --workdir /package archlinux:base-devel \
+            bash -euc 'chown nobody:nobody /package && runuser -u nobody -- makepkg --nodeps'
+
+      - name: Archive the macOS application
+        if: runner.os == 'macOS'
+        working-directory: ${{ matrix.bundle-dir }}/macos
+        run: ditto -c -k --keepParent Ordina.app Ordina.app.zip
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.artifact }}
+          if-no-files-found: error
+          path: |
+            ${{ matrix.bundle-dir }}/deb/*.deb
+            ${{ matrix.bundle-dir }}/rpm/*.rpm
+            ${{ matrix.bundle-dir }}/pacman/*.pkg.tar.zst
+            ${{ matrix.bundle-dir }}/appimage/*.AppImage
+            ${{ matrix.bundle-dir }}/dmg/*.dmg
+            ${{ matrix.bundle-dir }}/macos/*.app.zip
+            ${{ matrix.bundle-dir }}/msi/*.msi
+            ${{ matrix.bundle-dir }}/nsis/*.exe
+
+  publish:
+    name: Publish GitHub release
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: Ordina-*
+          path: artifacts
+
+      - name: Publish version and installers
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(jq -er '.version | strings | select(test("^[0-9]+\\.[0-9]+\\.[0-9]+$"))' src-tauri/tauri.conf.json)
+          tag="v$version"
+          existing_tag=$(gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/$tag" --jq ".[] | select(.ref == \"refs/tags/$tag\") | .ref")
+          if [[ -n "$existing_tag" ]]; then
+            echo "::error::$tag already exists. Bump the application version before releasing again."
+            exit 1
+          fi
+
+          for extension in deb rpm pkg.tar.zst AppImage dmg app.zip msi exe; do
+            if [[ -z "$(find artifacts -type f -name "*.$extension" -print -quit)" ]]; then
+              echo "::error::Missing .$extension installer."
+              exit 1
+            fi
+          done
+          mapfile -d '' -t installers < <(find artifacts -type f -print0)
+
+          gh release create "$tag" "${installers[@]}" \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "Ordina $tag" --generate-notes

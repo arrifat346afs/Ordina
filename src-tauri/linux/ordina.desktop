@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Ordina
+Comment=Organize your tasks, notes, calendar, and bookmarks
+Exec={{exec}}{{exec_arg}}
+Icon={{icon}}
+StartupWMClass=ordina
+Terminal=false
+Categories=Office;

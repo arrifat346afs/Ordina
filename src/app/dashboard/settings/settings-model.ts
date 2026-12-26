@@ -1,5 +1,6 @@
 import { z } from "zod"
 import { dateKey } from "../task-model"
+import { communityThemesSchema } from "./community-theme-model"
 
 export const startupPages = ["Today", "Tasks", "Notes", "Calendar", "Bookmarks", "Settings", "Task Assistant"] as const
 export const aiProviders = ["ollama", "lmstudio", "cloud"] as const
@@ -34,6 +35,7 @@ const settingsSchema = z.object({
   notifications: z.boolean().catch(false),
   theme: z.enum(["system", "light", "dark"]).catch("light"),
   palette: z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/).catch("default"),
+  communityThemes: communityThemesSchema,
   accent: z.enum(["default", "gold", "blue"]).catch("default"),
   density: z.enum(["comfortable", "compact"]).catch("comfortable"),
   fontSize: z.enum(["small", "default", "large"]).catch("default"),

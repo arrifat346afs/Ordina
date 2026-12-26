@@ -7,6 +7,7 @@ import { clearWorkspaceTemporaryFiles } from "../stores/workspace-io"
 import { useWorkspacePreferencesStore } from "../stores/workspace-preferences-store"
 import { views } from "../task-model"
 import { WorkspaceHeading } from "../workspace-heading"
+import { CommunityThemeGallery } from "./community-theme-gallery"
 import { AISettingsPanel } from "./settings-ai"
 import { SettingsCard, SettingsConfirmation, SettingsNotice, SettingsRow, SettingsSelect, SettingsToggle, settingsError, type SettingsMessage } from "./settings-controls"
 import { startupPages } from "./settings-model"
@@ -103,10 +104,11 @@ function AppearanceSettings() {
     <SettingsCard title="Theme" description="Choose a color palette and display mode.">
       <SettingsSelect label="Theme mode" value={settings.theme} items={[{ value: "light", label: "Light" }, { value: "dark", label: "Dark" }, { value: "system", label: "System" }]} onChange={(theme) => updateSettings({ theme })} />
       <ThemePicker />
-      {resolvePalette(settings.palette) === "default" && <SettingsRow label="Accent color">{(id) => <div className="settings-swatches" role="group" aria-labelledby={id}>
+      {resolvePalette(settings.palette, settings.communityThemes) === "default" && <SettingsRow label="Accent color">{(id) => <div className="settings-swatches" role="group" aria-labelledby={id}>
         {accents.map(({ value, label }) => <Button key={value} variant={value === settings.accent ? "secondary" : "outline"} size="sm" aria-pressed={value === settings.accent} onClick={() => updateSettings({ accent: value })}><span className="settings-swatch" data-accent-option={value} aria-hidden="true" />{label}</Button>)}
       </div>}</SettingsRow>}
     </SettingsCard>
+    <CommunityThemeGallery />
     <SettingsCard title="Interface" description="Adjust spacing, text size, and navigation.">
       <SettingsSelect label="Density" value={settings.density} items={[{ value: "comfortable", label: "Comfortable" }, { value: "compact", label: "Compact" }]} onChange={(density) => updateSettings({ density })} />
       <SettingsSelect label="Interface font size" value={settings.fontSize} items={[{ value: "small", label: "Small" }, { value: "default", label: "Default" }, { value: "large", label: "Large" }]} onChange={(fontSize) => updateSettings({ fontSize })} />

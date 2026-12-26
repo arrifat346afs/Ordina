@@ -1,20 +1,22 @@
 import { useTheme } from "next-themes"
 import { useLayoutEffect } from "react"
 import { useSettingsStore } from "./settings-store"
-import { resolvePalette } from "./theme-palettes"
+import { installCommunityPalettes, resolvePalette } from "./theme-palettes"
 import "./appearance.css"
 
 export function WorkspaceSettingsRuntime() {
   const settings = useSettingsStore((state) => state.settings)
+  const previewPalette = useSettingsStore((state) => state.previewPalette)
   const { setTheme } = useTheme()
-  const { theme, palette, accent, density, fontSize, reducedMotion } = settings
+  const { theme, palette, communityThemes, accent, density, fontSize, reducedMotion } = settings
 
   useLayoutEffect(() => { setTheme(theme) }, [setTheme, theme])
+  useLayoutEffect(() => installCommunityPalettes(communityThemes), [communityThemes])
   useLayoutEffect(() => {
     const root = document.documentElement.dataset
-    root.theme = resolvePalette(palette)
+    root.theme = previewPalette ?? resolvePalette(palette, communityThemes)
     return () => { delete root.theme }
-  }, [palette])
+  }, [palette, communityThemes, previewPalette])
   useLayoutEffect(() => {
     const root = document.documentElement.dataset
     root.workspaceAccent = accent
