@@ -5,7 +5,7 @@
   <p><a href="#features">Features</a> · <a href="#getting-started">Getting started</a> · <a href="#project-structure">Project structure</a></p>
 </div>
 
-[![Full Ordina workspace showing the task board and sidebar in Signature Dark](docs/ordina-workspace-shadow.png)](docs/ordina-workspace.png)
+[![Ordina task board and sidebar in Signature Light](docs/ordina-workspace-shadow.png)](docs/ordina-workspace.png)
 
 ## Features
 
