@@ -48,7 +48,7 @@ async function notify(title: string, body: string) {
   } catch {
     // Fall back to an in-app reminder when native delivery is unavailable.
   }
-  toast(title, { description: body })
+  toast.warning(title, { description: body, richColors: true })
 }
 
 export function CalendarReminders() {

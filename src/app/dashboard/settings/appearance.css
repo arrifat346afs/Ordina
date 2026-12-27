@@ -27,6 +27,7 @@
   padding: .625rem;
   border-radius: var(--radius);
   background: var(--muted);
+  color: var(--muted-foreground);
 }
 
 .note-draft-bar {

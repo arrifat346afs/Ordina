@@ -1,4 +1,5 @@
 import type { CommunityTheme } from "./community-theme-model"
+import { signaturePalette } from "./settings-model"
 
 const paletteSelector = /^\[data-theme=(["']?)([a-z0-9]+(?:-[a-z0-9]+)*)\1\]$/
 
@@ -33,7 +34,7 @@ const { themeSheet, themePalettes } = discoverPalettes()
 export { themePalettes }
 
 export function resolvePalette(palette: string, downloaded: readonly CommunityTheme[]) {
-  return themePalettes.has(palette) || downloaded.some(({ id }) => id === palette) ? palette : "default"
+  return themePalettes.has(palette) || downloaded.some(({ id }) => id === palette) ? palette : signaturePalette
 }
 
 export function installCommunityPalettes(themes: readonly CommunityTheme[]) {

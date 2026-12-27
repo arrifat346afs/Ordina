@@ -14,8 +14,11 @@
       {
         "title": "Ordina",
         "windowClassname": "Ordina",
+        "visible": false,
         "width": 1440,
-        "height": 900
+        "height": 900,
+        "minWidth": 800,
+        "minHeight": 600
       }
     ],
     "security": {

@@ -4,12 +4,12 @@ import { AppSidebar } from "@/components/app-sidebar"
 import { Button } from "@/components/ui/button"
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar"
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet"
+import { WorkspaceAssistant } from "./assistant/workspace-assistant"
 import { BookmarkPage } from "./bookmarks/bookmark-page"
 import { CalendarPage } from "./calendar/calendar-page"
 import { CalendarReminders } from "./calendar/calendar-reminders"
 import { matchesShortcut } from "./settings/settings-model"
 import { SettingsPage } from "./settings/settings-page"
-import { WorkspaceSettingsRuntime } from "./settings/settings-runtime"
 import { useSettingsStore } from "./settings/settings-store"
 import { TaskBoard, TaskList } from "./task-board"
 import { TaskCalendar } from "./task-calendar"
@@ -17,7 +17,7 @@ import { TaskDetails } from "./task-details"
 import { TaskEditor } from "./task-editor"
 import { newTaskFields } from "./task-seed"
 import { TaskToolbar } from "./task-toolbar"
-import { dateKey, type Status } from "./task-model"
+import { dateKey, matchesTask, type Status } from "./task-model"
 import { relatedNoteId, type NoteDraft } from "./notes/note-model"
 import { useNoteTabsStore } from "./stores/note-tabs-store"
 import { useTaskBrowsingStore } from "./stores/task-browsing-store"
@@ -71,7 +71,7 @@ export default function Dashboard() {
   const visible = tasks.filter((task) => (filters.project === "all" || task.project === filters.project)
     && (filters.priority === "all" || task.priority === filters.priority)
     && (filters.status === "all" || task.status === filters.status)
-    && (!term || `${task.title} ${task.description} ${task.notes} ${task.checklist.map((item) => item.label).join(" ")}`.toLowerCase().includes(term)))
+    && matchesTask(task, term))
   const calendarDate = selected?.due || tasks.find((task) => task.due)?.due || dateKey(new Date())
   const closeDetails = () => selectTask(null)
   const closeOverlay = () => setOverlay(null)
@@ -97,7 +97,6 @@ export default function Dashboard() {
 
   return (
     <SidebarProvider className="task-workspace" style={sidebarStyle} open={sidebarOpen} matchesToggleShortcut={matchesSidebarShortcut} onOpenChange={(open) => updateSettings({ sidebar: open ? "expanded" : "collapsed" })}>
-      <WorkspaceSettingsRuntime />
       <CalendarReminders />
       <AppSidebar page={page} onNavigate={navigate} />
       <SidebarInset className="workspace-main">
@@ -133,6 +132,7 @@ export default function Dashboard() {
           </SheetContent>
         </Sheet>
       )}
+      <WorkspaceAssistant />
       {overlay?.kind === "editor" && <TaskEditor task={overlay.task} initial={overlay.initial} onClose={closeOverlay} onSave={(draft) => {
         const id = overlay.task?.id ?? crypto.randomUUID()
         if (overlay.task) updateTaskFields(id, draft)

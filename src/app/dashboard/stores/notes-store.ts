@@ -5,16 +5,16 @@ import { initialWorkspace, saveWorkspace } from "./workspace-storage"
 
 type NotesStore = {
   notes: Note[]
-  addNote: (project: Project) => string
+  addNote: (project: Project, content?: Pick<Note, "title" | "body">) => string
   updateNote: (id: string, patch: Partial<Pick<Note, "title" | "body" | "project">>) => void
   deleteNote: (id: string) => void
 }
 
 export const useNotesStore = create<NotesStore>((set) => ({
   notes: initialWorkspace.notes,
-  addNote: (project) => {
+  addNote: (project, content) => {
     const id = crypto.randomUUID()
-    const note = { id, project, title: "", body: "", updated: new Date().toISOString() }
+    const note = { id, project, title: content?.title ?? "", body: content?.body ?? "", updated: new Date().toISOString() }
     set(({ notes }) => ({ notes: [...notes, note] }))
     return id
   },

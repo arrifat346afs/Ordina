@@ -3,6 +3,7 @@ import { useEffect, useState, type FormEvent } from "react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { isDesktop } from "../stores/workspace-io"
+import { useWorkspaceNavigationStore } from "../stores/workspace-navigation-store"
 import { clearAIKey, hasAIKey, listAIModels, providerConnection, saveAIKey } from "./settings-ai-client"
 import { SettingsCard, SettingsConfirmation, SettingsNotice, SettingsRow, SettingsSelect, SettingsToggle, settingsError, type SettingsMessage } from "./settings-controls"
 import { providerEndpoints, type AISettings } from "./settings-model"
@@ -17,15 +18,17 @@ const providers = [
 export function AISettingsPanel() {
   const ai = useSettingsStore(({ settings }) => settings.ai)
   const update = useSettingsStore((state) => state.updateSettings)
+  const setChatOpen = useWorkspaceNavigationStore((state) => state.setChatOpen)
 
   function patchAI(patch: Partial<AISettings>) {
     update({ ai: { ...useSettingsStore.getState().settings.ai, ...patch } })
   }
 
   return <>
-    <SettingsCard title="Note assistance" description="Summarize a note, identify action items, or get writing suggestions from the Notes actions pane.">
+    <SettingsCard title="AI assistance" description="Use AI in Notes, or ask the workspace chat to add tasks, notes, calendar events, and bookmarks with a local model.">
       <SettingsToggle label="Enable AI features" description="Nothing is sent unless you request assistance. You can keep working without AI." checked={ai.enabled} onChange={(enabled) => patchAI({ enabled })} disabled={!isDesktop} />
       {!isDesktop && <p className="settings-caption">Provider connections and secure credentials are available in the desktop app.</p>}
+      {isDesktop && <div className="settings-actions"><Button variant="outline" size="sm" onClick={() => setChatOpen(true)}>Open AI chat</Button></div>}
     </SettingsCard>
     <SettingsCard title="Provider" description="Use a model running on this computer, or connect to a compatible cloud provider.">
       <SettingsSelect label="Provider" value={ai.provider} items={providers} disabled={!isDesktop} onChange={(provider) => {

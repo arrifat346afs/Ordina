@@ -36,6 +36,11 @@ export type Task = TaskFields & {
   bookmarked?: boolean
 }
 
+export function matchesTask(task: Task, term: string) {
+  return !term || task.title.toLowerCase().includes(term) || task.description.toLowerCase().includes(term)
+    || task.notes.toLowerCase().includes(term) || task.checklist.some(({ label }) => label.toLowerCase().includes(term))
+}
+
 export function dateKey(date: Date) {
   const year = String(date.getFullYear()).padStart(4, "0")
   const month = String(date.getMonth() + 1).padStart(2, "0")

@@ -1,7 +1,8 @@
 import { useState } from "react"
-import { BookmarkIcon, CalendarDaysIcon, ChevronDownIcon, FileTextIcon, FolderIcon, LeafIcon, SettingsIcon, SparklesIcon, SquareCheckIcon } from "lucide-react"
+import { BookmarkIcon, CalendarDaysIcon, ChevronDownIcon, FileTextIcon, FolderIcon, SettingsIcon, SparklesIcon, SquareCheckIcon } from "lucide-react"
 import { Sidebar, SidebarContent, SidebarFooter, SidebarHeader, SidebarMenu, SidebarMenuButton, SidebarMenuItem, useSidebar } from "@/components/ui/sidebar"
 import type { WorkspacePage } from "@/app/dashboard/task-model"
+import ordinaMark from "../../src-tauri/icons/32x32.png"
 
 const navigation = [
   { page: "Today", icon: CalendarDaysIcon },
@@ -23,7 +24,7 @@ export function AppSidebar({ page, onNavigate }: { page: WorkspacePage; onNaviga
   return (
     <Sidebar className="workspace-sidebar-frame">
       <SidebarHeader className="workspace-sidebar-header">
-        <div className="workspace-brand"><LeafIcon />Ordina</div>
+        <div className="workspace-brand"><img src={ordinaMark} width={24} height={24} alt="" />Ordina</div>
         <button type="button" className="workspace-disclosure" aria-expanded={workspaceOpen} aria-controls="local-workspace-label" onClick={() => setWorkspaceOpen((open) => !open)}>
           Personal Workspace <ChevronDownIcon />
         </button>

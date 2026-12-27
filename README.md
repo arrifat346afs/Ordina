@@ -1,6 +1,11 @@
-# Ordina
+<div align="center">
+  <img src="docs/ordina-icon-shadow.png" width="96" height="96" alt="Ordina app icon with a soft drop shadow">
+  <h1>Ordina</h1>
+  <p>A local-first desktop workspace for tasks, notes, events, and bookmarks.</p>
+  <p><a href="#features">Features</a> · <a href="#getting-started">Getting started</a> · <a href="#project-structure">Project structure</a></p>
+</div>
 
-Ordina is a local-first task workspace for organizing work in a board, list, or calendar. It runs as a Tauri desktop app and can also be used in the browser during development.
+[![Full Ordina workspace showing the task board and sidebar in Signature Dark](docs/ordina-workspace-shadow.png)](docs/ordina-workspace.png)
 
 ## Features
 
@@ -8,9 +13,11 @@ Ordina is a local-first task workspace for organizing work in a board, list, or 
 - Set due dates with the calendar picker, add checklists, and bookmark tasks for quick access.
 - Browse project folders, search notes, and keep documents open in tabs. Format standalone and linked notes, and turn unchecked note items into Inbox tasks.
 - Use **Today** to browse days, see due tasks and recent notes, check project progress, and schedule time blocks. **Task Assistant** lists open tasks that are due today, overdue, or high priority.
-- Set a default task view in **Settings** and switch between light and dark mode from the page header.
+- Save and organize links in **Bookmarks**, and plan all-day or timed events in **Calendar**.
+- Toggle **AI chat** from any page with **Ctrl+Alt+A** (**⌘+Option+A** on macOS). With a local Ollama or LM Studio model connected, ask it to add tasks, notes, events, or bookmarks directly.
+- Personalize your workspace in **Settings**, or switch between light and dark mode from the page header.
 
-Tasks and preferences are saved in local storage. There is no account or cloud sync, and the desktop app and browser preview do not share a workspace.
+The desktop app saves the workspace to a local file. Browser development uses separate browser storage. No account or cloud sync is required.
 
 ## Getting started
 
@@ -49,4 +56,4 @@ bun run build:appimage  # Build the Linux AppImage with launcher and icon metada
 - [`src/components/ui/`](src/components/ui/) — shared shadcn/ui components.
 - [`src-tauri/`](src-tauri/) — Rust desktop host and Tauri configuration.
 
-To restyle Ordina, replace the `:root` and `.dark` theme values in [`src/index.css`](src/index.css) with a shadcn-compatible palette. Components use the shared tokens, so a palette swap does not require component edits. See [`AGENTS.md`](AGENTS.md) for state and theming conventions.
+Add palettes in [`src/index.css`](src/index.css) using `[data-theme="name"]` and `[data-theme="name"].dark` with the shared shadcn/ui tokens. See [`AGENTS.md`](AGENTS.md) for state and theming conventions.

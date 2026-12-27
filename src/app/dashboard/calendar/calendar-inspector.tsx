@@ -52,7 +52,7 @@ export function CalendarInspector({ day, label, events, tasks, timeFormat, selec
           <TaskCheck checked={task.status === "done"} label={`${task.status === "done" ? "Reopen" : "Complete"} ${task.title}`} onChange={() => onComplete(task.id)} />
           <div className="schedule-inspector-copy">
             <button className="task-title-link" type="button" data-done={task.status === "done"} aria-pressed={selectedId === task.id} onClick={() => onOpen(entry)}>{task.title}</button>
-            <p>{task.project} <Badge variant={task.priority === "High" ? "destructive" : "secondary"}>{task.priority}</Badge></p>
+            <p>{task.project} <Badge variant={task.priority === "High" ? "warning" : "secondary"}>{task.priority}</Badge></p>
           </div>
           <DropdownMenu>
             <DropdownMenuTrigger aria-label={`Actions for ${task.title}`} render={<Button variant="ghost" size="icon-sm" />}><EllipsisIcon /></DropdownMenuTrigger>

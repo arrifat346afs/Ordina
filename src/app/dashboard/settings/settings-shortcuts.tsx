@@ -12,6 +12,7 @@ const actions = [
   { id: "notesSearch", label: "Search notes", description: "Go to Notes and focus the library search box." },
   { id: "bookmarkSearch", label: "Search bookmarks", description: "Go to Bookmarks and focus its search box." },
   { id: "sidebar", label: "Toggle sidebar", description: "Open or close the sidebar when you’re not typing." },
+  { id: "aiChat", label: "Toggle AI chat", description: "Open or close the AI chat from any workspace page." },
 ] as const
 
 export function ShortcutSettings() {

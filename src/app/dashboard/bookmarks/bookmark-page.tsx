@@ -174,7 +174,7 @@ export function BookmarkPage({ tasks, selectedTaskId, onSelectTask }: {
       if (isTauri()) await openUrl(bookmark.url)
       else window.open(bookmark.url, "_blank", "noopener,noreferrer")
     } catch {
-      toast.error("The bookmarked address could not be opened in your browser.")
+      toast.error("The bookmarked address could not be opened in your browser.", { richColors: true })
     }
   }
 
@@ -201,7 +201,7 @@ export function BookmarkPage({ tasks, selectedTaskId, onSelectTask }: {
 
   function moveBookmark(id: string, collectionId: string | null) {
     const { error } = useBookmarksStore.getState().updateBookmark(id, { collectionId })
-    if (error) toast.error(error)
+    if (error) toast.error(error, { richColors: true })
     else {
       if (selectedId === id && filter !== "all" && collectionId !== (collection?.id ?? null)) setSelectedId(null)
       toast.success(`Bookmark moved to ${workspace.collections.find(({ id }) => id === collectionId)?.name ?? "Unsorted"}.`)
@@ -221,7 +221,7 @@ export function BookmarkPage({ tasks, selectedTaskId, onSelectTask }: {
       toast.success(`${message.join(" · ")}.`)
       if (result.added) { navigate("all"); setQuery("") }
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "This bookmarks file could not be imported.")
+      toast.error(error instanceof Error ? error.message : "This bookmarks file could not be imported.", { richColors: true })
     } finally {
       setFileAction(null)
     }
@@ -232,7 +232,7 @@ export function BookmarkPage({ tasks, selectedTaskId, onSelectTask }: {
     try {
       if (await saveLocalExport(exportBookmarkHtml(workspace), "bookmarks")) toast.success("Bookmark HTML export created.")
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "The bookmarks file could not be exported.")
+      toast.error(error instanceof Error ? error.message : "The bookmarks file could not be exported.", { richColors: true })
     } finally {
       setFileAction(null)
     }

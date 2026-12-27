@@ -4,7 +4,7 @@ import { z } from "zod"
 import { create } from "zustand"
 import { emptyBookmarks, isBookmarkWorkspace, type BookmarkWorkspace } from "../bookmarks/bookmark-model"
 import type { Note } from "../notes/note-model"
-import { normalizeWorkspaceSettings, type WorkspaceSettings } from "../settings/settings-model"
+import { defaultSettings, normalizeWorkspaceSettings, type WorkspaceSettings } from "../settings/settings-model"
 import { lanes, priorities, projects, views, type Task, type TaskView } from "../task-model"
 import { seedTasks } from "../task-seed"
 import type { TimeBlock } from "../today/today-model"
@@ -51,7 +51,7 @@ const schema = z.object({
   settings: z.unknown().optional(), defaultView: z.enum(views).default("Board"),
 })
 
-export function parseWorkspace(raw: string): SavedWorkspace {
+export function parseWorkspace(raw: string, legacyTheme?: unknown): SavedWorkspace {
   let value: unknown
   try { value = JSON.parse(raw) } catch { throw new Error("This is not a valid workspace JSON file.") }
   const checked = schema.safeParse(value)
@@ -60,11 +60,11 @@ export function parseWorkspace(raw: string): SavedWorkspace {
     throw new Error(`Invalid workspace data${issue.path.length ? ` at ${issue.path.join(".")}` : ""}: ${issue.message}`)
   }
   const { settings, blocks, ...rest } = checked.data
-  return { ...rest, blocks, settings: normalizeWorkspaceSettings(settings) }
+  return { ...rest, blocks, settings: normalizeWorkspaceSettings(settings, legacyTheme) }
 }
 
 function defaults(tasks: Task[] = []): SavedWorkspace {
-  return { tasks, notes: [], blocks: [], bookmarks: emptyBookmarks, settings: normalizeWorkspaceSettings(undefined), defaultView: "Board" }
+  return { tasks, notes: [], blocks: [], bookmarks: emptyBookmarks, settings: defaultSettings, defaultView: "Board" }
 }
 
 let browserReadFailed = false
@@ -73,10 +73,8 @@ function loadBrowser(): SavedWorkspace {
   try {
     const raw = localStorage.getItem(storageKey)
     const legacyTheme = localStorage.getItem("ordina.theme")
-    if (!raw) return { ...defaults(seedTasks), settings: normalizeWorkspaceSettings({ theme: legacyTheme }) }
-    const parsed = parseWorkspace(raw)
-    if (!JSON.parse(raw)?.settings) parsed.settings = normalizeWorkspaceSettings({ theme: legacyTheme })
-    return parsed
+    if (!raw) return { ...defaults(seedTasks), settings: normalizeWorkspaceSettings(undefined, legacyTheme) }
+    return parseWorkspace(raw, legacyTheme)
   } catch {
     browserReadFailed = true
     return defaults(seedTasks)

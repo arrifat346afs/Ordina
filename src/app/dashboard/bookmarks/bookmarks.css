@@ -17,6 +17,7 @@
 .bookmark-collection-link { flex: 1; min-width: 0; justify-content: flex-start; padding-inline: .5rem; text-align: start; font-size: .8125rem; }
 .bookmark-collection-link span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .bookmark-collection-link small { flex: none; color: var(--muted-foreground); font-variant-numeric: tabular-nums; }
+.bookmark-collection-link[aria-pressed="true"] small { color: inherit; }
 .bookmark-collection-row[data-drop="true"] .bookmark-collection-link { outline: 2px dashed var(--ring); outline-offset: -2px; }
 .bookmark-result-controls { display: flex; flex-wrap: wrap; align-items: center; gap: .375rem; }
 .bookmark-control-prefix { color: var(--muted-foreground); }
@@ -35,7 +36,7 @@
 .bookmark-tags { display: flex; flex-wrap: wrap; gap: 4px; }
 .bookmark-tags li { display: inline-flex; min-width: 0; align-items: center; border-radius: calc(var(--radius) * .6); background: var(--accent); color: var(--accent-foreground); }
 .bookmark-tags span { max-width: 9rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: .125rem .4375rem; font-size: .6875rem; }
-.bookmark-tags button { flex: none; padding: .125rem; margin-inline-end: .1875rem; border-radius: 50%; color: var(--muted-foreground); }
+.bookmark-tags button { flex: none; padding: .125rem; margin-inline-end: .1875rem; border-radius: 50%; color: inherit; }
 .bookmark-tags button svg { width: .75rem; height: .75rem; }
 .bookmark-tags button:hover { color: var(--destructive); }
 .bookmark-tile-footer > ul { flex: 1; min-width: 0; }

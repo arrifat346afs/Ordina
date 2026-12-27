@@ -11,7 +11,7 @@
   overflow: auto;
 }
 .settings-categories, .settings-panel {
-  border-radius: calc(1.4 * var(--radius));
+  border-radius: var(--radius);
   border: 1px solid var(--border);
   background: var(--card);
   color: var(--card-foreground);
@@ -20,7 +20,6 @@
 .settings-categories { position: sticky; top: 0; display: grid; gap: .25rem; align-content: start; align-self: stretch; padding: .5rem; }
 .settings-categories button { min-height: 2.65rem; justify-content: start; gap: .65rem; padding-inline: .625rem; }
 .settings-categories button[aria-current] { background: var(--accent); color: var(--accent-foreground); }
-.settings-categories button[aria-current] svg { color: var(--primary); }
 .settings-panel { display: grid; align-content: start; gap: .75rem; padding: clamp(.625rem, 1vw, 1rem); }
 .settings-panel-title { display: flex; align-items: flex-start; gap: .75rem; padding: .3rem .35rem .6rem; }
 .settings-panel-title > svg { margin-top: .2rem; width: 1.5rem; height: 1.5rem; flex: none; color: var(--primary); }

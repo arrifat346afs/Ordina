@@ -60,7 +60,7 @@ export function TodayPage({ tasks, selectedId, onSelect, onComplete, onAdd, onNa
   function openProjects(project: Project | "all") {
     const browsing = useTaskBrowsingStore.getState()
     browsing.updateFilters({ project, priority: "all", status: "all" })
-    browsing.setSearchOpen(false)
+    browsing.setQuery("")
     onNavigate("Tasks")
   }
 
@@ -95,10 +95,10 @@ export function TodayPage({ tasks, selectedId, onSelect, onComplete, onAdd, onNa
           <Card className="today-panel" aria-labelledby="today-tasks-title">
             <div className="today-panel-heading"><CircleCheckIcon /><h2 id="today-tasks-title">{day === today ? "Today’s tasks" : "Tasks due this day"}</h2><Button size="sm" variant="outline" onClick={() => onAdd(day)}><PlusIcon />Add task</Button></div>
             {dueTasks.length ? <ul className="today-list">
-              {dueTasks.map((task) => <li key={task.id} className="today-task-row">
+              {dueTasks.map((task) => <li key={task.id} className="today-task-row" data-selected={selectedId === task.id}>
                 <TaskCheck checked={task.status === "done"} label={`${task.status === "done" ? "Reopen" : "Complete"} ${task.title}`} onChange={() => onComplete(task.id)} />
                 <button type="button" className="task-title-link" data-done={task.status === "done"} aria-pressed={selectedId === task.id} onClick={() => onSelect(task.id)}>{task.title}</button>
-                <Badge variant={task.priority === "High" ? "destructive" : "secondary"}>{task.priority}</Badge>
+                <Badge variant={task.priority === "High" ? "warning" : "secondary"}>{task.priority}</Badge>
                 <span className="today-task-date">{day === today ? "Due today" : formatWorkspaceDate(dateFromKey(day), dateFormat, { month: "short", day: "numeric" })}</span>
               </li>)}
             </ul> : <p className="today-empty">{day === today ? "No tasks are due today." : "No tasks are due on this day."}</p>}

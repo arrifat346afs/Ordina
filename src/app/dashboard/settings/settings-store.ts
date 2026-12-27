@@ -1,6 +1,6 @@
 import { create } from "zustand"
 import { initialWorkspace, saveWorkspace } from "../stores/workspace-storage"
-import { normalizeWorkspaceSettings, type WorkspaceSettings } from "./settings-model"
+import type { WorkspaceSettings } from "./settings-model"
 
 type SettingsStore = {
   settings: WorkspaceSettings
@@ -10,7 +10,7 @@ type SettingsStore = {
 }
 
 export const useSettingsStore = create<SettingsStore>((set) => ({
-  settings: normalizeWorkspaceSettings(initialWorkspace.settings),
+  settings: initialWorkspace.settings,
   previewPalette: null,
   setPreviewPalette: (previewPalette) => set({ previewPalette }),
   updateSettings: (patch) => set(({ settings }) => ({ settings: { ...settings, ...patch } })),

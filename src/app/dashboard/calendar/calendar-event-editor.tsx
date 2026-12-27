@@ -142,7 +142,7 @@ export function CalendarEventEditor({ day, block, initialStart, kind = "event", 
             <CalendarChoice label="Color" value={color} options={eventColors} onChange={setColor} />
             <CalendarChoice label="Project" value={project} options={projectChoices} onChange={setProject} />
           </div>
-          {reminder >= 0 && <p className="text-xs text-muted-foreground">{notifications ? `Reminders appear while the app is open.${allDay ? ` All-day reminders use ${formatEventMinute(allDayReminderMinute, timeFormat)} as the start.` : ""}` : "Enable notifications in Settings to receive reminders."}</p>}
+          {reminder >= 0 && <p className="text-xs text-warning-foreground">{notifications ? `Reminders appear while the app is open.${allDay ? ` All-day reminders use ${formatEventMinute(allDayReminderMinute, timeFormat)} as the start.` : ""}` : "Enable notifications in Settings to receive reminders."}</p>}
           {repeatRuleChanged && hasExceptions && <p role="status" className="text-xs text-muted-foreground">Changing the first date, repeat schedule, or all-day status resets individual moves and removals.</p>}
           <DialogFooter className="mt-1">
             {block && <Button type="button" variant="destructive" onClick={() => setConfirmDelete(true)}>{block.repeat ? "Delete series" : `Delete ${kind}`}</Button>}

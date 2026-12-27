@@ -1,6 +1,6 @@
 import { CheckIcon } from "lucide-react"
-import { useTheme } from "next-themes"
 import { Button } from "@/components/ui/button"
+import { useResolvedTheme } from "./settings-runtime"
 import { useSettingsStore } from "./settings-store"
 import { resolvePalette, themePalettes } from "./theme-palettes"
 
@@ -33,7 +33,7 @@ export function ThemePicker() {
 export function ThemePaletteButton({ id, label, description, accent, active, disabled, onSelect }: {
   id: string; label: string; description: string; accent?: string; active: boolean; disabled?: boolean; onSelect: () => void
 }) {
-  const { resolvedTheme } = useTheme()
+  const resolvedTheme = useResolvedTheme()
   return <Button type="button" variant="outline"
     className={`settings-theme-preview ${resolvedTheme === "dark" ? "dark" : ""}`}
     data-theme={id} data-workspace-accent={accent} aria-label={label} aria-pressed={active}
