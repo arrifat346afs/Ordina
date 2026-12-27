@@ -1,5 +1,6 @@
 mod assistant;
 mod bookmark_metadata;
+mod chatgpt;
 mod workspace;
 
 use tauri::{AppHandle, WebviewWindow};
@@ -76,6 +77,12 @@ pub fn run() {
             workspace::clear_workspace_temporary_files,
             assistant::ai_models,
             assistant::ai_complete,
+            assistant::ai_chat_stream,
+            chatgpt::chatgpt_accounts,
+            chatgpt::chatgpt_sign_in,
+            chatgpt::chatgpt_sign_out,
+            chatgpt::chatgpt_models,
+            chatgpt::chatgpt_complete,
             assistant::ai_set_key,
             assistant::ai_has_key,
             assistant::ai_clear_key,

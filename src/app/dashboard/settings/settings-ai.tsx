@@ -8,10 +8,12 @@ import { clearAIKey, hasAIKey, listAIModels, providerConnection, saveAIKey } fro
 import { SettingsCard, SettingsConfirmation, SettingsNotice, SettingsRow, SettingsSelect, SettingsToggle, settingsError, type SettingsMessage } from "./settings-controls"
 import { providerEndpoints, type AISettings } from "./settings-model"
 import { useSettingsStore } from "./settings-store"
+import { ChatGPTSettings } from "./settings-chatgpt"
 
 const providers = [
   { value: "ollama", label: "Ollama (local)" },
   { value: "lmstudio", label: "LM Studio (local)" },
+  { value: "chatgpt", label: "ChatGPT plan" },
   { value: "cloud", label: "OpenAI-compatible (cloud)" },
 ] as const
 
@@ -25,18 +27,22 @@ export function AISettingsPanel() {
   }
 
   return <>
-    <SettingsCard title="AI assistance" description="Use AI in Notes, or ask the workspace chat to add tasks, notes, calendar events, and bookmarks with a local model.">
+    <SettingsCard title="AI assistance" description="Use AI in Notes, or ask workspace chat to add tasks, notes, calendar events, and bookmarks.">
       <SettingsToggle label="Enable AI features" description="Nothing is sent unless you request assistance. You can keep working without AI." checked={ai.enabled} onChange={(enabled) => patchAI({ enabled })} disabled={!isDesktop} />
       {!isDesktop && <p className="settings-caption">Provider connections and secure credentials are available in the desktop app.</p>}
       {isDesktop && <div className="settings-actions"><Button variant="outline" size="sm" onClick={() => setChatOpen(true)}>Open AI chat</Button></div>}
     </SettingsCard>
-    <SettingsCard title="Provider" description="Use a model running on this computer, or connect to a compatible cloud provider.">
+    <SettingsCard title="Provider" description="Use a local model, your ChatGPT plan, or an OpenAI-compatible API.">
       <SettingsSelect label="Provider" value={ai.provider} items={providers} disabled={!isDesktop} onChange={(provider) => {
         if (ai.provider !== provider) patchAI({ provider, endpoint: providerEndpoints[provider], model: "" })
       }} />
-      <EndpointForm key={JSON.stringify([ai.provider, ai.endpoint])} ai={ai} onSave={(endpoint) => patchAI({ endpoint, model: "" })} />
-      {ai.provider === "cloud" && <p className="settings-notice">The cloud provider receives your note title and content only after you explicitly approve each request. Its own privacy policy governs that data.</p>}
-      <ProviderTools key={JSON.stringify([ai.provider, ai.endpoint])} ai={ai} onModel={(model) => patchAI({ model })} />
+      {ai.provider === "chatgpt" ? <ChatGPTSettings ai={ai} onChange={(patch) => {
+        if (useSettingsStore.getState().settings.ai.provider === "chatgpt") patchAI(patch)
+      }} /> : <>
+        <EndpointForm key={JSON.stringify([ai.provider, ai.endpoint])} ai={ai} onSave={(endpoint) => patchAI({ endpoint, model: "" })} />
+        {ai.provider === "cloud" && <p className="settings-notice">The cloud provider receives your note title and content only after you explicitly approve each request. Its own privacy policy governs that data.</p>}
+        <ProviderTools key={JSON.stringify([ai.provider, ai.endpoint])} ai={ai} onModel={(model) => patchAI({ model })} />
+      </>}
     </SettingsCard>
   </>
 }

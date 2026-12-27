@@ -107,7 +107,7 @@ function NoteAssistance({ note }: { note: LibraryNote }) {
         settings: { ...ai, ...connection },
         prompt: `${action.instruction}\n\nNote title: ${note.title}\n\n${note.body}`,
       }
-      if (ai.provider === "cloud") setPending(request)
+      if (ai.provider === "cloud" || ai.provider === "chatgpt") setPending(request)
       else void run(request, false)
     } catch (error) {
       setError(settingsError(error))
@@ -129,8 +129,8 @@ function NoteAssistance({ note }: { note: LibraryNote }) {
     {pending && <Dialog open onOpenChange={(open) => { if (!open) setPending(null) }}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Send this note to your cloud provider?</DialogTitle>
-          <DialogDescription>The title and saved contents of “{note.title || "Untitled note"}” will be sent to {pending.settings.endpoint}. This approval applies to this request only.</DialogDescription>
+          <DialogTitle>{pending.settings.provider === "chatgpt" ? "Send this note to ChatGPT?" : "Send this note to your cloud provider?"}</DialogTitle>
+          <DialogDescription>The title and saved contents of “{note.title || "Untitled note"}” will be sent to {pending.settings.provider === "chatgpt" ? "OpenAI using your ChatGPT plan" : pending.settings.endpoint}. This approval applies to this request only.</DialogDescription>
         </DialogHeader>
         <DialogFooter>
           <Button variant="outline" onClick={() => setPending(null)}>Cancel</Button>

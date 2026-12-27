@@ -3,13 +3,14 @@ import { dateKey } from "../task-model"
 import { communityThemesSchema } from "./community-theme-model"
 
 export const startupPages = ["Today", "Tasks", "Notes", "Calendar", "Bookmarks", "Settings", "Task Assistant"] as const
-export const aiProviders = ["ollama", "lmstudio", "cloud"] as const
+export const aiProviders = ["ollama", "lmstudio", "cloud", "chatgpt"] as const
 export type AIProvider = (typeof aiProviders)[number]
 
 export const providerEndpoints: Record<AIProvider, string> = {
   ollama: "http://127.0.0.1:11434",
   lmstudio: "http://127.0.0.1:1234/v1",
   cloud: "https://api.openai.com/v1",
+  chatgpt: "https://api.openai.com/v1",
 }
 
 const shortcut = z.string().regex(/^Mod\+(?:Alt\+)?(?:Shift\+)?[A-Z0-9]$/)
@@ -24,6 +25,7 @@ const aiSettingsSchema = z.object({
   provider: z.enum(aiProviders).catch("ollama"),
   endpoint: z.string().catch(providerEndpoints.ollama),
   model: z.string().catch(""),
+  chatgptAccount: z.string().optional(),
 })
 export type AISettings = z.infer<typeof aiSettingsSchema>
 

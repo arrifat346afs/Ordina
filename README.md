@@ -14,7 +14,7 @@
 - Browse project folders, search notes, and keep documents open in tabs. Format standalone and linked notes, and turn unchecked note items into Inbox tasks.
 - Use **Today** to browse days, see due tasks and recent notes, check project progress, and schedule time blocks. **Task Assistant** lists open tasks that are due today, overdue, or high priority.
 - Save and organize links in **Bookmarks**, and plan all-day or timed events in **Calendar**.
-- Toggle **AI chat** from any page with **Ctrl+Alt+A** (**⌘+Option+A** on macOS). With a local Ollama or LM Studio model connected, ask it to add tasks, notes, events, or bookmarks directly.
+- Toggle **AI chat** from any page with **Ctrl+Alt+A** (**⌘+Option+A** on macOS). Use a local Ollama or LM Studio model, or select **ChatGPT plan** under **Settings → AI assistant** to sign in and use an eligible plan. Chat can add tasks, notes, events, and bookmarks.
 - Personalize your workspace in **Settings**, or switch between light and dark mode from the page header.
 
 The desktop app saves the workspace to a local file. Browser development uses separate browser storage. No account or cloud sync is required.

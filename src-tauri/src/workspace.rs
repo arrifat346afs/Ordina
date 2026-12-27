@@ -140,7 +140,7 @@ fn read_data(path: &Path) -> Result<Option<String>, String> {
     Ok(Some(raw))
 }
 
-fn atomic_write(path: &Path, bytes: &[u8]) -> Result<(), String> {
+pub(crate) fn atomic_write(path: &Path, bytes: &[u8]) -> Result<(), String> {
     let mut temp = tempfile::Builder::new()
         .prefix(TEMP_PREFIX)
         .rand_bytes(6)
