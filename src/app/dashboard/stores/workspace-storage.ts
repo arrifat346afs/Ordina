@@ -1,5 +1,5 @@
 import { invoke, isTauri } from "@tauri-apps/api/core"
-import { getCurrentWindow } from "@tauri-apps/api/window"
+import { listen } from "@tauri-apps/api/event"
 import { z } from "zod"
 import { create } from "zustand"
 import { emptyBookmarks, isBookmarkWorkspace, type BookmarkWorkspace } from "../bookmarks/bookmark-model"
@@ -107,10 +107,17 @@ export async function prepareWorkspace() {
   const backup = () => { if (desktopReady) void invoke("backup_workspace", { automatic: true }).catch((error) => console.error("Automatic backup failed", error)) }
   backup()
   window.setInterval(backup, 60_000)
+  await listen("tray-quit-requested", async () => {
+    try {
+      await flushWorkspace()
+      await invoke("quit_workspace")
+    } catch (error) {
+      console.error("Unable to save workspace before quitting", error)
+    }
+  }).catch((error) => console.error("Could not monitor tray quit", error))
+
   let closing = false
-  void getCurrentWindow().onCloseRequested(async (event) => {
-    // Tauri's default JS handler calls destroy(), which this webview is not allowed to invoke.
-    event.preventDefault()
+  await listen("workspace-close-requested", async () => {
     if (closing) return
     closing = true
     try {

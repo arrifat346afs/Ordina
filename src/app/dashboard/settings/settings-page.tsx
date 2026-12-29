@@ -1,3 +1,4 @@
+import { isTauri } from "@tauri-apps/api/core"
 import { FolderIcon, KeyboardIcon, MonitorIcon, SettingsIcon, ShieldIcon, SparklesIcon, SquarePenIcon, Trash2Icon } from "lucide-react"
 import { useState } from "react"
 import { Button } from "@/components/ui/button"
@@ -86,7 +87,9 @@ function GeneralSettings() {
       <SettingsSelect label="Time format" value={settings.timeFormat} items={[{ value: "system", label: "System locale" }, { value: "12h", label: "12-hour" }, { value: "24h", label: "24-hour" }]} onChange={(timeFormat) => updateSettings({ timeFormat })} />
       <SettingsSelect label="First day of the week" value={String(settings.firstDayOfWeek)} items={weekDays} onChange={(value) => updateSettings({ firstDayOfWeek: Number(value) as typeof settings.firstDayOfWeek })} />
     </SettingsCard>
-    <SettingsCard title="Notifications" description="Get local reminders for calendar events while the app is running.">
+    <SettingsCard title="Notifications" description={isTauri()
+      ? "Get calendar reminders even when the window is closed. Quit Ordina from the system tray to stop reminders."
+      : "Get calendar reminders while this browser tab is open."}>
       <SettingsToggle label="Calendar reminder notifications" checked={settings.notifications} disabled={requesting} onChange={(enabled) => { void setNotifications(enabled) }} />
       {requesting && <p className="settings-notice" role="status">Requesting notification permission…</p>}
       <SettingsNotice message={message} />

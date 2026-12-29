@@ -1,9 +1,12 @@
 mod assistant;
 mod bookmark_metadata;
+mod calendar_reminders;
 mod chatgpt;
 mod workspace;
 
-use tauri::{AppHandle, WebviewWindow};
+use tauri::menu::{Menu, MenuItem};
+use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
+use tauri::{AppHandle, Emitter, Manager, WebviewWindow, WindowEvent};
 use tauri_plugin_dialog::{DialogExt, MessageDialogButtons, MessageDialogKind};
 use tauri_plugin_notification::{NotificationExt, PermissionState};
 
@@ -16,21 +19,8 @@ fn request_calendar_notifications(app: AppHandle) -> Result<bool, String> {
 }
 
 #[tauri::command]
-fn notify_calendar_reminder(app: AppHandle, title: String, body: String) -> Result<(), String> {
-    if !matches!(
-        app.notification()
-            .permission_state()
-            .map_err(|error| error.to_string())?,
-        PermissionState::Granted
-    ) {
-        return Err("Calendar notifications are not permitted.".into());
-    }
-    app.notification()
-        .builder()
-        .title(title)
-        .body(body)
-        .show()
-        .map_err(|error| error.to_string())
+fn quit_workspace(app: AppHandle) {
+    app.exit(0);
 }
 
 #[tauri::command]
@@ -48,15 +38,77 @@ async fn close_workspace_window(
             .buttons(MessageDialogButtons::OkCancel)
             .blocking_show()
     {
-        window.destroy().map_err(|error| error.to_string())?;
+        window.hide().map_err(|error| error.to_string())?;
     }
     Ok(())
 }
 
+fn show_workspace_window(app: &AppHandle) {
+    if let Some(window) = app.get_webview_window("main") {
+        let _ = window.show();
+        let _ = window.unminimize();
+        let _ = window.set_focus();
+    }
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    tauri::Builder::default()
+    let builder = tauri::Builder::default();
+    #[cfg(desktop)]
+    let builder = builder.plugin(tauri_plugin_single_instance::init(|app, _, _| {
+        show_workspace_window(app);
+    }));
+
+    builder
         .manage(workspace::WorkspaceRuntime::default())
+        .manage(calendar_reminders::CalendarReminders::default())
+        .on_window_event(|window, event| {
+            if window.label() == "main" {
+                if let WindowEvent::CloseRequested { api, .. } = event {
+                    // Cancel synchronously; the webview only flushes its edits before hiding.
+                    api.prevent_close();
+                    let _ = window.emit_to("main", "workspace-close-requested", ());
+                }
+            }
+        })
+        .setup(|app| {
+            let show = MenuItem::with_id(app, "show", "Show Ordina", true, None::<&str>)?;
+            let quit = MenuItem::with_id(app, "quit", "Quit Ordina", true, None::<&str>)?;
+            let menu = Menu::with_items(app, &[&show, &quit])?;
+            let icon = app
+                .default_window_icon()
+                .cloned()
+                .ok_or("The application icon is unavailable")?;
+
+            TrayIconBuilder::with_id("ordina-tray")
+                .icon(icon)
+                .menu(&menu)
+                .show_menu_on_left_click(false)
+                .on_menu_event(|app, event| match event.id().as_ref() {
+                    "show" => show_workspace_window(app),
+                    "quit" => {
+                        if let Some(window) = app.get_webview_window("main") {
+                            let _ = window.emit("tray-quit-requested", ());
+                        } else {
+                            app.exit(0);
+                        }
+                    }
+                    _ => {}
+                })
+                .on_tray_icon_event(|tray, event| {
+                    if let TrayIconEvent::Click {
+                        button: MouseButton::Left,
+                        button_state: MouseButtonState::Up,
+                        ..
+                    } = event
+                    {
+                        show_workspace_window(tray.app_handle());
+                    }
+                })
+                .build(app)?;
+            calendar_reminders::start(app.handle().clone());
+            Ok(())
+        })
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_notification::init())
@@ -88,8 +140,8 @@ pub fn run() {
             assistant::ai_clear_key,
             bookmark_metadata::fetch_bookmark_metadata,
             request_calendar_notifications,
-            notify_calendar_reminder,
             close_workspace_window,
+            quit_workspace,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

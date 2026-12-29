@@ -13,7 +13,7 @@
 - Set due dates with the calendar picker, add checklists, and bookmark tasks for quick access.
 - Browse project folders, search notes, and keep documents open in tabs. Format standalone and linked notes, and turn unchecked note items into Inbox tasks.
 - Use **Today** to browse days, see due tasks and recent notes, check project progress, and schedule time blocks. **Task Assistant** lists open tasks that are due today, overdue, or high priority.
-- Save and organize links in **Bookmarks**, and plan all-day or timed events in **Calendar**.
+- Save and organize links in **Bookmarks**, and plan all-day or timed events in **Calendar**. Enable calendar reminders in **Settings → General**. Closing the desktop window keeps reminders running in the system tray. Use **Show Ordina** to reopen the window or **Quit Ordina** to stop the app and its reminders.
 - Toggle **AI chat** from any page with **Ctrl+Alt+A** (**⌘+Option+A** on macOS). Use a local Ollama or LM Studio model, or select **ChatGPT plan** under **Settings → AI assistant** to sign in and use an eligible plan. Chat can add tasks, notes, events, and bookmarks.
 - Personalize your workspace in **Settings**, or switch between light and dark mode from the page header.
 

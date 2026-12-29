@@ -317,7 +317,9 @@ pub fn write_workspace(
     write_data(
         &workspace_dir(&app, &read_config(&app)?)?.join(DATA_FILE),
         &raw,
-    )
+    )?;
+    crate::calendar_reminders::update(&app, Some(&raw));
+    Ok(())
 }
 
 #[tauri::command]
@@ -331,7 +333,9 @@ pub fn replace_workspace(
     let config = read_config(&app)?;
     let dir = workspace_dir(&app, &config)?;
     make_backup(&app, &config, &dir, false)?;
-    atomic_write(&dir.join(DATA_FILE), raw.as_bytes())
+    atomic_write(&dir.join(DATA_FILE), raw.as_bytes())?;
+    crate::calendar_reminders::update(&app, Some(&raw));
+    Ok(())
 }
 
 #[tauri::command]
@@ -366,12 +370,18 @@ pub fn activate_workspace(
         .take()
         .ok_or("Choose a workspace folder first.")?;
     let target = dir.join(DATA_FILE);
-    if data_metadata(&target)?.is_none() {
-        write_data(&target, &empty)?;
-    }
+    let raw = match read_data(&target)? {
+        Some(raw) => raw,
+        None => {
+            write_data(&target, &empty)?;
+            empty
+        }
+    };
     let mut config = read_config(&app)?;
     config.path = Some(dir);
-    write_config(&app, &config)
+    write_config(&app, &config)?;
+    crate::calendar_reminders::update(&app, Some(&raw));
+    Ok(())
 }
 
 #[tauri::command]

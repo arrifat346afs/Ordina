@@ -1,4 +1,5 @@
 import { invoke, isTauri } from "@tauri-apps/api/core"
+import { listen } from "@tauri-apps/api/event"
 import { useEffect, useRef } from "react"
 import { toast } from "sonner"
 import { Toaster } from "@/components/ui/sonner"
@@ -35,12 +36,8 @@ export async function requestCalendarReminderPermission(): Promise<boolean> {
   return false
 }
 
-async function notify(title: string, body: string) {
+function notify(title: string, body: string) {
   try {
-    if (isTauri()) {
-      await invoke("notify_calendar_reminder", { title, body })
-      return
-    }
     if (typeof Notification !== "undefined" && Notification.permission === "granted") {
       new Notification(title, { body })
       return
@@ -59,6 +56,12 @@ export function CalendarReminders() {
     if (!enabled) {
       lastCheck.current = 0
       return
+    }
+    if (isTauri()) {
+      const subscription = listen<{ title: string; body: string }>("calendar-reminder", ({ payload }) => {
+        toast.warning(payload.title, { description: payload.body, richColors: true })
+      }).catch((error) => console.error("Could not monitor calendar reminders", error))
+      return () => { void subscription.then((unlisten) => unlisten?.()) }
     }
 
     function check() {
@@ -82,7 +85,7 @@ export function CalendarReminders() {
           if (alert > since && alert <= now) {
             const timing = allDay ? "All-day event" : `Starts at ${formatEventMinute(event.start, timeFormat)}`
             const date = formatWorkspaceDate(dateFromKey(event.date), dateFormat, { month: "short", day: "numeric" })
-            void notify(title, `${date} · ${timing}`)
+            notify(title, `${date} · ${timing}`)
           }
         }
       }
